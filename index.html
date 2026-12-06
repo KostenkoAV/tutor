@@ -101,10 +101,10 @@ a{color:var(--info)}
 .chartrow .tr{flex:1;height:10px;border-radius:6px;background:var(--track);overflow:hidden}
 .chartrow .tr div{height:100%;border-radius:6px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .chartrow .val{width:52px;text-align:right;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
-.bars{display:flex;gap:8px;align-items:flex-end;height:130px;margin:10px 0 4px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:130px;margin:10px 0 4px}
 .bars .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
 .bars .bar i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--accent),var(--accent2));box-shadow:0 4px 14px rgba(0,0,0,var(--glowB))}
-.bars .bar b{font-size:10px;font-weight:800;color:var(--muted);white-space:nowrap}
+.bars .bar b{font-size:9.5px;font-weight:800;color:var(--muted);white-space:nowrap}
 .bars .bar span{font-size:10.5px;font-weight:800;color:var(--text)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600}
@@ -118,7 +118,7 @@ a{color:var(--info)}
 .search input{width:100%;padding:11px 12px 11px 38px;border-radius:12px;border:1px solid var(--line);
   background:var(--surface2);color:var(--text);font:15px -apple-system,system-ui,sans-serif}
 .search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
-select,input,textarea{font:15px -apple-system,system-ui,sans-serif;color:var(--text)}
+select,input,textarea{font:15px -apple-system,system-ui,sans-serif;color:var(--text);max-width:100%}
 .toolbar select{padding:11px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:2px 0}
 .chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;
@@ -138,14 +138,14 @@ select,input,textarea{font:15px -apple-system,system-ui,sans-serif;color:var(--t
 .setrow input[type=range]{accent-color:var(--accent);width:150px}
 .setrow .num{font-size:12.5px;color:var(--muted);min-width:56px;text-align:right}
 .prevcard .scard{cursor:default;animation:none;border:1px solid var(--line);border-radius:var(--radius);padding:10px;background:var(--surface2)}
-.frm{flex-wrap:wrap}
-.frm .grow{min-width:150px}
-.frm input[type=date],.frm input[type=time]{min-width:0}
-.schrow{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
-.schrow select,.schrow input{margin:0;padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface2)}
-.schrow select{width:78px}
-.schrow input{width:102px}
-.schrow .del{color:var(--bad);padding:6px 8px;cursor:pointer;border-radius:8px;display:grid;place-items:center}
+.frm{display:block}
+.frm .grow{min-width:0;width:100%;margin:0 0 2px}
+.schrow{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:nowrap}
+.schrow select,.schrow input{margin:0;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-size:14px;text-align:center}
+.schrow select{width:60px;flex:none}
+.schrow input{width:88px;flex:none}
+.schrow .dash{color:var(--muted);flex:none}
+.schrow .del{color:var(--bad);padding:4px 6px;cursor:pointer;border-radius:8px;display:grid;place-items:center;flex:none}
 .step{display:flex;align-items:center;gap:6px;flex:none}
 .step button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font-weight:800;cursor:pointer;font-size:15px;line-height:1}
 .step b{min-width:30px;text-align:center;font-size:12.5px}
@@ -238,10 +238,10 @@ label.chk input{width:20px;height:20px;accent-color:var(--accent)}
 .err{color:var(--bad);font-weight:800;font-size:14px;margin:6px 0}
 .scrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:50;animation:fade .25s both}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,100%);z-index:60;background:var(--bg1);
-  border-left:1px solid var(--line2);box-shadow:-24px 0 70px rgba(0,0,0,.5);overflow-y:auto;
+  border-left:1px solid var(--line2);box-shadow:-24px 0 70px rgba(0,0,0,.5);overflow-y:auto;overflow-x:hidden;
   padding:16px 16px 44px;padding-top:calc(16px + env(safe-area-inset-top));animation:slidein .34s cubic-bezier(.2,.8,.2,1) both}
 .modalwrap{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px}
-.modal{width:min(560px,100%);max-height:88vh;overflow-y:auto;background:var(--bg1);border:1px solid var(--line2);
+.modal{width:min(560px,100%);max-height:88vh;overflow-y:auto;overflow-x:hidden;background:var(--bg1);border:1px solid var(--line2);
   border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,.55);padding:18px;animation:pop .28s cubic-bezier(.2,.8,.2,1) both}
 .modal img.rep{width:100%;border-radius:14px;border:1px solid var(--line2);display:block}
 .confirm{width:min(400px,100%);background:var(--bg1);border-radius:18px;border:1px solid var(--line2);
@@ -293,14 +293,17 @@ body[data-density=compact] .stat .num{font-size:22px}
 </linearGradient></defs></svg>
 <script>
 'use strict';
-const LS='tutor.db.v6',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1';
+const LS='tutor.db.v7',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1';
 const EXAMS=['','ОГЭ','ЕГЭ база','ЕГЭ профиль'];
 const EXKEY={'ОГЭ':'oge','ЕГЭ база':'base','ЕГЭ профиль':'prof','':'none'};
 const DEF_LESSONS={'ОГЭ':2,'ЕГЭ база':4,'ЕГЭ профиль':5,'':2};
 const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const MN=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 const CANCEL_REASONS=['Заболел','По семейным обстоятельствам','Перенос','Отменил занятие'];
 const STATUSES=['active','pause','done'];
 const STATUS_LABEL={active:'В работе',pause:'Пауза',done:'Завершил'};
+const SCHOOL_START='2026-09-01';
+const WORK_FROM='19:00';
 const OGE_APPL={subs:['Путешествия','Квартиры','Садовые участки','Связь','Шины','Печки']};
 const TPL={
 'ОГЭ':[
@@ -386,7 +389,6 @@ const money=x=>String(Math.round(Number(x)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,
 const parseNum=t=>{const n=parseFloat(String(t||'').trim().replace(',','.').replace(/\s/g,''));return isNaN(n)?0:n};
 const numText=x=>{x=Number(x)||0;return x===0?'':String(x)};
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2);
-/* ---------- тетрадь оплат (импорт) ---------- */
 const KEYMAP={V:['Всеволод'],Va:['Варвара'],M:['Марк'],NA:['Настя','Артемий'],B:['Богдан'],A:['Алина'],Vo:['Вова'],D:['Даша']};
 const LEDGER=[
 ['2026-06-23','V',1300],['2026-06-24','Va',1500],['2026-06-25','V',1300],['2026-06-26','Va',1500],['2026-06-27','M',2250],
@@ -416,7 +418,7 @@ const LEDGER=[
 const ROSTER=[
 {fio:'Марк',grade:11,exam:'ЕГЭ база',rate:1500,status:'active',schedule:[{day:'Сб',from:'11:30',to:'13:30'}],goal:'ЕГЭ база на высокий балл',notes:''},
 {fio:'Даша',grade:9,exam:'ОГЭ',rate:1500,status:'active',schedule:[{day:'Сб',from:'14:00',to:'16:00'}],goal:'ОГЭ',notes:''},
-{fio:'Богдан',grade:10,exam:'ЕГЭ профиль',rate:1500,status:'active',schedule:[{day:'Ср',from:'19:00',to:'20:00'},{day:'Сб',from:'10:00',to:'11:00'}],goal:'ЕГЭ профиль',notes:'При отработках: Ср 19:00–20:30, Сб 9:30–11:00 ( durata и цена растут соответственно).'},
+{fio:'Богдан',grade:10,exam:'ЕГЭ профиль',rate:1500,status:'active',schedule:[{day:'Ср',from:'19:00',to:'20:00'},{day:'Сб',from:'10:00',to:'11:00'}],goal:'ЕГЭ профиль',notes:'При отработках: Ср 19:00–20:30, Сб 9:30–11:00 (время и цена растут соответственно).'},
 {fio:'Всеволод',grade:11,exam:'ЕГЭ профиль',rate:1300,status:'active',schedule:[{day:'Пн',from:'19:00',to:'20:00'},{day:'Пт',from:'19:00',to:'20:00'}],goal:'ЕГЭ профиль',notes:'Занимаемся с 10 класса, учитываем только занятия из журнала. При отработках: Пн/Пт 19:00–20:30.'},
 {fio:'Настя',grade:6,exam:'',rate:1500,status:'active',schedule:[{day:'Вт',from:'19:00',to:'20:00'},{day:'Чт',from:'19:00',to:'20:00'}],goal:'Подготовка к школе',notes:'Оплаты часто общие с Артемием (строка «Настя и Артемий» = 2 ученика и 2 занятия).'},
 {fio:'Артемий',grade:6,exam:'',rate:1500,status:'active',schedule:[{day:'Вт',from:'20:00',to:'21:00'},{day:'Чт',from:'20:00',to:'21:00'}],goal:'Подготовка к школе',notes:'Оплаты часто общие с Настей.'},
@@ -472,7 +474,7 @@ function weeksBetween(a,b){if(!a||!b)return 0;const d=(new Date(b)-new Date(a))/
 function sortLessons(s){(s.lessons||[]).sort((a,b)=>{const ka=a.date+'|'+(a.time||''),kb=b.date+'|'+(b.time||'');return ka<kb?-1:ka>kb?1:0})}
 function ensurePlan(s){
   if(s.status!=='active'||!(s.schedule||[]).length)return;
-  const start=s.startDate||s.created||today();
+  const start=(s.startDate&&s.startDate>today())?s.startDate:today();
   const target=targetDate(s);
   const keys=new Set(),plan=[];
   const d=new Date(start),end=new Date(target);
@@ -592,7 +594,38 @@ function seed(){
     payments.push({id:uid(),date,amount,students:names.map(n=>byName[n].id),note});
     names.forEach(n=>{const s=byName[n];if(!s.startDate||date<s.startDate)s.startDate=date});
   });
-  students.forEach(s=>{if(!s.startDate)s.startDate='2026-09-01'});
+  students.forEach(s=>{if(!s.startDate)s.startDate=SCHOOL_START});
+  const shares={};students.forEach(s=>shares[s.id]={});
+  payments.forEach(p=>p.students.forEach(id=>{shares[id][p.date]=(shares[id][p.date]||0)+p.amount/p.students.length}));
+  const r05=x=>Math.max(0.5,Math.round(x*2)/2);
+  students.forEach(s=>{
+    const sh=shares[s.id],lessons=[];
+    const gridStart=(s.startDate>SCHOOL_START)?s.startDate:SCHOOL_START;
+    if((s.schedule||[]).length){
+      const d=new Date(gridStart),end=new Date(today());
+      let guard=0;
+      while(d<=end&&guard<2000){
+        const di=(d.getDay()+6)%7,date=iso(d);
+        const slot=(s.schedule||[]).find(sl=>DAYS.indexOf(sl.day)===di);
+        if(slot){
+          if(sh[date]!=null){
+            const dur=r05(sh[date]/(s.rate||1));
+            lessons.push({id:uid(),planned:false,status:'held',date,time:slot.from,duration:dur,amount:Math.round((s.rate||0)*dur*100)/100,topic:'',homework:'',reason:''});
+            delete sh[date];
+          }else{
+            const dur=slotHours(slot);
+            lessons.push({id:uid(),planned:false,status:'missed',date,time:slot.from,duration:dur,amount:Math.round((s.rate||0)*dur*100)/100,topic:'',homework:'',reason:'Отменил занятие'});
+          }
+        }
+        d.setDate(d.getDate()+1);guard++;
+      }
+    }
+    Object.keys(sh).forEach(date=>{
+      const dur=r05(sh[date]/(s.rate||1));
+      lessons.push({id:uid(),planned:false,status:'held',date,time:'',duration:dur,amount:Math.round((s.rate||0)*dur*100)/100,topic:'',homework:'',reason:''});
+    });
+    s.lessons=lessons;
+  });
   return {order:[],students,payments};
 }
 function migrateAll(){
@@ -724,7 +757,7 @@ function setrow(lb,ct){return '<div class="setrow"><span class="lb">'+lb+'</span
 function schRowHTML(sl){
   sl=sl||{day:'Пн',from:'16:00',to:'17:00'};
   return '<div class="schrow"><select class="sd">'+DAYS.map(d=>'<option'+(d===sl.day?' selected':'')+'>'+d+'</option>').join('')+'</select>'
-  +'<input class="sf" type="time" value="'+esc(sl.from)+'"><span class="muted">—</span><input class="st" type="time" value="'+esc(sl.to)+'">'
+  +'<input class="sf" type="time" value="'+esc(sl.from)+'"><span class="dash">—</span><input class="st" type="time" value="'+esc(sl.to)+'">'
   +'<span class="del" data-action="sch-del">'+icon('trash',15)+'</span></div>';
 }
 function statusChip(l){
@@ -778,18 +811,19 @@ function vMoney(){
   const maxWd=Math.max.apply(null,wd.concat([1]));
   const plan30=all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()&&l.date<=off(30)).reduce((a,l)=>a+(Number(l.amount)||0),0),0);
   const maxM=Math.max.apply(null,perMonth.concat([1]));
-  const bars=ms.map((m,i)=>'<div class="bar"><span>'+Math.round(perMonth[i]/1000)+'т</span><i style="height:'+Math.max(6,Math.round(100*perMonth[i]/maxM))+'%"></i><b>'+m.slice(5)+' мес</b></div>').join('');
+  const bars=ms.map((m,i)=>'<div class="bar"><span>'+Math.round(perMonth[i]/1000)+'т</span><i style="height:'+Math.max(6,Math.round(100*perMonth[i]/maxM))+'%"></i><b>'+MN[+m.slice(5)-1]+'</b></div>').join('');
   const wbars=DAYS.map((d,i)=>'<div class="bar"><span>'+wd[i]+'ч</span><i style="height:'+Math.max(6,Math.round(100*wd[i]/maxWd))+'%;background:linear-gradient(180deg,var(--teal),var(--good))"></i><b>'+d+'</b></div>').join('');
   const list=all.slice().sort((a,b)=>paidIn(b)-paidIn(a));
   const plist=pays.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
   return '<div class="top"><h1 class="row">'+icon('chart',22)+'Деньги</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
+  +'<div class="muted" style="margin:0 2px 8px">Баланс ученика = все его оплаты − стоимость занятий, отмеченных «было». Плюс = переплата (зачтётся дальше), минус = долг.</div>'
   +'<div class="stats"><div class="stat m"><div class="hd">'+icon('wallet',14)+'получено всего</div><div class="num">'+money(totIn)+'</div></div>'
   +'<div class="stat i"><div class="hd">'+icon('check',14)+'средний чек</div><div class="num">'+money(avg)+'</div></div>'
   +'<div class="stat t"><div class="hd">'+icon('clock',14)+'проведено часов</div><div class="num">'+totHours+' ч</div></div>'
   +'<div class="stat g"><div class="hd">'+icon('cal',14)+'план на 30 дней</div><div class="num">'+money(plan30)+'</div></div></div>'
-  +'<div class="card"><b>Получено по месяцам</b><div class="bars">'+bars+'</div></div>'
-  +'<div class="card"><b>Загрузка по дням недели (часы)</b><div class="bars">'+wbars+'</div><div class="muted" style="margin-top:6px">Низкие столбики — дни, куда выгодно добавить слоты.</div></div>'
-  +'<div class="card listcard">'+list.map(s=>{const l=lStats(s),b=balance(s);
+  +'<div class="card"><b>Получено по месяцам</b><div class="bars">'+bars+'</div><div class="muted" style="margin-top:6px">Суммы оплат из журнала платежей: то, что реально пришло в каждом месяце.</div></div>'
+  +'<div class="card"><b>Загрузка по дням недели (часы)</b><div class="bars">'+wbars+'</div><div class="muted" style="margin-top:6px">Часы занятий «было» по дням. Низкие столбики — дни, куда выгодно добавить слоты (будни доступны с 19:00).</div></div>'
+  +'<div class="card listcard">'+list.map(s=>{const l=lStats(s);
     return '<div class="item"><span class="main"><b>'+esc(s.fio)+'</b><div class="muted">внесено '+money(paidIn(s))+' · проведено на '+money(l.cost)+'</div></span>'
     +'<span class="row" style="gap:8px;flex:none">'+balChip(s)+'</span></div>'}).join('')+'</div>'
   +'<div class="top" style="margin-top:14px"><h2 style="margin:0">Журнал платежей</h2><button class="btn small" data-action="payment-add">'+icon('plus',15)+'Платёж</button></div>'
@@ -857,7 +891,7 @@ function vHome(){
   const avg=act.length?Math.round(act.reduce((n,s)=>n+tStats(s).p,0)/act.length):0;
   const sLess=ms.map(m=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&String(l.date).slice(0,7)===m).length,0));
   const sEarn=ms.map(m=>pays.filter(p=>String(p.date).slice(0,7)===m).reduce((n,p)=>n+p.amount,0));
-  const sDebt=ms.map(m=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&!l.paidOld&&String(l.date).slice(0,7)===m).reduce((a,l)=>a+(Number(l.amount)||0),0),0));
+  const sCost=ms.map(m=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&String(l.date).slice(0,7)===m).reduce((a,l)=>a+(Number(l.amount)||0),0),0));
   const sProg=ms.map(m=>{const ss=act.filter(s=>String(s.created||'').slice(0,7)<=m);return ss.length?Math.round(ss.reduce((n,s)=>n+tStats(s).p,0)/ss.length):0});
   const todayItems=agendaItems(today());
   const standalone=(navigator.standalone===true)||matchMedia('(display-mode: standalone)').matches;
@@ -884,7 +918,7 @@ function vHome(){
   +'<div class="stat m wide click" style="animation-delay:.01s" data-action="nav-money"><div class="hd">'+icon('wallet',14)+'получено всего · нажмите для аналитики</div><div class="num" data-count="'+earned+'" data-fmt="money">0 ₽</div>'+spark(sEarn,cssVar('--ex-prof'))+'</div>'
   +'<div class="stat i" style="animation-delay:.06s"><div class="hd">'+icon('users',14)+'учеников в работе</div><div class="num" data-count="'+act.length+'" data-fmt="int">0</div>'+spark(ms.map(m=>act.filter(s=>String(s.created||'').slice(0,7)<=m).length),cssVar('--accent'))+'</div>'
   +'<div class="stat t" style="animation-delay:.1s"><div class="hd">'+icon('cal',14)+'занятий в месяце</div><div class="num" data-count="'+lessonsMonth+'" data-fmt="int">0</div>'+spark(sLess,cssVar('--teal'))+'</div>'
-  +'<div class="stat a click" style="animation-delay:.14s" data-action="nav-debts"><div class="hd">'+icon('wallet',14)+'общий долг · нажмите</div><div class="num" data-count="'+debt+'" data-fmt="money">0 ₽</div>'+spark(sDebt,cssVar('--warn'))+'</div>'
+  +'<div class="stat a click" style="animation-delay:.14s" data-action="nav-debts"><div class="hd">'+icon('wallet',14)+'общий долг · нажмите</div><div class="num" data-count="'+debt+'" data-fmt="money">0 ₽</div>'+spark(sCost,cssVar('--warn'))+'</div>'
   +'<div class="stat g" style="animation-delay:.18s"><div class="hd">'+icon('trend',14)+'средний прогресс</div><div class="num" data-count="'+avg+'" data-fmt="pct">0%</div>'+spark(sProg,cssVar('--good'))+'</div>'
   +'</div>'
   +chart
@@ -933,6 +967,7 @@ function vAnalysis(){
   +'<div class="card"><div class="inforow">'+icon('cal',16)+'<span>Начало занятий: <b>'+(ruDate(s.startDate)||'не задано')+'</b></span></div>'
   +'<div class="inforow">'+icon('target',16)+'<span>'+targetLabel(s)+': <b>'+ruDate(a.target)+'</b>'+(a.manual?'':' <span class="muted">(31 мая, конец учебного года)</span>')+(a.daysLeft!=null?' · осталось '+a.daysLeft+' дн.':'')+'</span></div>'
   +'<div class="inforow">'+icon('clock',16)+'<span>Занятий в неделю по расписанию: <b>'+a.lpw+'</b></span></div>'
+  +'<div class="inforow">'+icon('clock',16)+'<span>Доступное время: <b>будни с 19:00</b> (основная работа 9:00–18:00), выходные — свободно</span></div>'
   +'<div style="margin-top:8px">'+slots+'</div></div>'
   +'<div class="verdict '+(a.enough?'ok':'bad')+'">'+(a.enough
     ?'Успеваете: до '+targetLabel(s).toLowerCase()+' вместится '+Math.round(a.capLeft)+' зан., осталось провести '+Math.round(a.needed.left)+' зан.'
@@ -991,7 +1026,7 @@ function vLessons(){
   return '<div class="top"><h1 class="row">'+icon('cal',22)+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
   +'<div class="card"><b>Проведено: '+l.held+' ('+l.hours+' ч) на '+money(l.cost)+'</b><div class="muted">в плане впереди: '+l.plan+' · отмен: '+l.missed+' · '+balChip(s)+'</div></div>'
   +'<button class="btn block" data-action="lesson-add" data-id="'+s.id+'">'+icon('plus',16)+'Добавить занятие</button>'
-  +'<div class="muted" style="margin:4px 2px">План по расписанию подставлен сам (включая прошедшие даты — отметь их). ✓ — было, ⊘ — не было с причиной, касание строки — изменить, корзина — удалить.</div>'
+  +'<div class="muted" style="margin:4px 2px">Прошедшие даты без оплаты помечены «не было» автоматически. ✓ — было, ⊘ — не было с причиной, касание строки — изменить, корзина — удалить.</div>'
   +'<div class="card listcard">'+(rows||'<div class="item muted">Занятий пока нет — задай расписание в анкете или добавь вручную.</div>')+'</div>';
 }
 function vData(){
@@ -1072,8 +1107,8 @@ function mPayment(){
   const p=ed||{date:today(),amount:'',students:[],note:''};
   return '<div class="top"><h2 style="margin:0" class="row">'+icon('wallet',18)+(ed?'Платёж':'Новый платёж')+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
   +'<form id="paymentForm" data-pid="'+(ed?ed.id:'')+'"><div class="err" id="pfErr"></div>'
-  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Дата</label><input class="field" name="date" type="date" value="'+esc(p.date)+'"></div>'
-  +'<div class="grow"><label>Сумма, ₽</label><input class="field" name="amount" inputmode="decimal" value="'+esc(numText(p.amount))+'" placeholder="3000"></div></div>'
+  +'<label>Дата</label><input class="field" name="date" type="date" value="'+esc(p.date)+'">'
+  +'<label>Сумма, ₽</label><input class="field" name="amount" inputmode="decimal" value="'+esc(numText(p.amount))+'" placeholder="3000">'
   +'<label>Ученики (если оплата за двоих — отметь обоих)</label>'
   +'<div style="display:flex;flex-direction:column;gap:6px;margin:4px 0 8px">'+DB.students.map(s=>'<label class="chk" style="margin:0"><input type="checkbox" name="stu" value="'+s.id+'"'+((p.students||[]).indexOf(s.id)>=0?' checked':'')+'> '+esc(s.fio)+' <span class="muted">('+STATUS_LABEL[s.status||'active']+')</span></label>').join('')+'</div>'
   +'<label>Пометка (например, переплата)</label><input class="field" name="note" value="'+esc(p.note)+'" placeholder="переплата 2000">'
@@ -1087,7 +1122,7 @@ function mStudent(){
   +'<form id="studentForm" data-id="'+(ed?ed.id:'')+'"><div class="err" id="sfErr"></div>'
   +'<label>ФИО *</label><input class="field" name="fio" value="'+esc(s.fio)+'" placeholder="Имя или ФИО">'
   +'<label>Класс * (1–11)</label><input class="field" name="grade" value="'+esc(s.grade)+'" type="number" min="1" max="11" inputmode="numeric">'
-  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Экзамен</label><select class="field" name="exam">'+EXAMS.map(e=>'<option value="'+esc(e)+'"'+(s.exam===e?' selected':'')+'>'+(e?esc(e):'Нет экзамена')+'</option>').join('')+'</select></div>'
+  +'<div class="frm"><div class="grow"><label>Экзамен</label><select class="field" name="exam">'+EXAMS.map(e=>'<option value="'+esc(e)+'"'+(s.exam===e?' selected':'')+'>'+(e?esc(e):'Нет экзамена')+'</option>').join('')+'</select></div>'
   +'<div class="grow"><label>Статус</label><select class="field" name="status">'+STATUSES.map(v=>'<option value="'+v+'"'+((s.status||'active')===v?' selected':'')+'>'+STATUS_LABEL[v]+'</option>').join('')+'</select></div></div>'
   +'<label>Телефон ученика</label><input class="field" name="phone" type="tel" value="'+esc(s.phone)+'" placeholder="+7 …">'
   +'<label>Телефон родителя</label><input class="field" name="parent_phone" type="tel" value="'+esc(s.parent_phone)+'" placeholder="+7 …">'
@@ -1095,7 +1130,8 @@ function mStudent(){
   +'<label>Расписание: день и время (1 час = 1 занятие)</label>'
   +'<div id="schBox">'+(slots.length?slots.map(schRowHTML).join(''):schRowHTML(null))+'</div>'
   +'<button type="button" class="btn small ghost" data-action="sch-add">'+icon('plus',14)+'Добавить слот</button>'
-  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Дата начала занятий</label><input class="field" name="startDate" type="date" value="'+esc(s.startDate||'')+'"></div>'
+  +'<div class="muted" style="margin:-2px 0 6px">В будни слоты ставь с 19:00 — до 18:00 основная работа.</div>'
+  +'<div class="frm"><div class="grow"><label>Дата начала занятий</label><input class="field" name="startDate" type="date" value="'+esc(s.startDate||'')+'"></div>'
   +'<div class="grow"><label>Дата экзамена / окончания</label><input class="field" name="examDate" type="date" value="'+esc(s.examDate||'')+'"></div></div>'
   +'<div class="muted" style="margin:-4px 0 8px">Нужна только если выбран экзамен или хочешь свою дату. Без экзамена и без даты расчёт идёт до конца учебного года — 31 мая.</div>'
   +'<label>Занятий на тему по умолчанию</label><input class="field" name="defLessons" inputmode="decimal" value="'+esc(numText(s.defLessons))+'" placeholder="'+(DEF_LESSONS[s.exam]||2)+' (ОГЭ 2 / база 4 / профиль 5)">'
@@ -1113,7 +1149,7 @@ function mLesson(){
   const st=l.status||'held';
   return '<div class="top"><h2 style="margin:0" class="row">'+icon('cal',18)+(ed?'Занятие':'Новое занятие')+' — '+esc(s.fio)+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
   +'<form id="lessonForm" data-id="'+s.id+'" data-i="'+(ed?UI.modal.i:-1)+'">'
-  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Дата</label><input class="field" name="date" type="date" value="'+esc(l.date)+'"></div>'
+  +'<div class="frm"><div class="grow"><label>Дата</label><input class="field" name="date" type="date" value="'+esc(l.date)+'"></div>'
   +'<div class="grow"><label>Время</label><input class="field" name="time" type="time" value="'+esc(l.time||'')+'"></div></div>'
   +'<label>Отметка</label><select class="field" name="status" id="lfStatus">'
   +[['held','Было (занятие прошло)'],['missed','Не было (отмена)'],['plan','Запланировано']].map(o=>'<option value="'+o[0]+'"'+(st===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')
@@ -1121,7 +1157,7 @@ function mLesson(){
   +'<div id="reasonWrap" style="display:'+(st==='missed'?'':'none')+'"><label>Причина отмены</label><select class="field" name="reason">'
   +CANCEL_REASONS.map(r=>'<option'+(r===l.reason?' selected':'')+'>'+esc(r)+'</option>').join('')
   +'</select></div>'
-  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Длительность, ч</label><select class="field" name="duration">'+opts.map(o=>'<option value="'+o+'"'+(o===dur?' selected':'')+'>'+String(o).replace('.',',')+' ч</option>').join('')+'</select></div>'
+  +'<div class="frm"><div class="grow"><label>Длительность, ч</label><select class="field" name="duration">'+opts.map(o=>'<option value="'+o+'"'+(o===dur?' selected':'')+'>'+String(o).replace('.',',')+' ч</option>').join('')+'</select></div>'
   +'<div class="grow"><label>Стоимость</label><div class="field" id="lcost" style="background:transparent;border-style:dashed">'+money((s.rate||0)*dur)+'</div></div></div>'
   +'<label>Тема занятия</label><input class="field" name="topic" value="'+esc(l.topic)+'" placeholder="Что прошли">'
   +'<label>Домашнее задание</label><input class="field" name="homework" value="'+esc(l.homework)+'" placeholder="Номера, параграф…">'
@@ -1332,13 +1368,15 @@ function saveStudent(f){
     schedule:slots,startDate:String(fd.get('startDate')||''),examDate:String(fd.get('examDate')||''),
     defLessons:parseNum(fd.get('defLessons'))||'',goal:String(fd.get('goal')||'').trim(),notes:String(fd.get('notes')||'').trim()};
   const id=f.dataset.id;
+  const badSlot=slots.some(sl=>DAYS.indexOf(sl.day)<5&&sl.from<WORK_FROM);
   if(id){const s=getS(id);if(s){const oldRate=s.rate;Object.assign(s,vals);
     if(oldRate!==s.rate)(s.lessons||[]).forEach(l=>{if(l.status==='plan')l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100});
-    ensurePlan(s);save();UI.modal=null;renderAll();toast('Анкета сохранена')}}
+    ensurePlan(s);save();UI.modal=null;renderAll();toast(badSlot?'Анкета сохранена. Проверь слот в будни раньше 19:00':'Анкета сохранена')}
+  }
   else{
     const s=Object.assign({id:uid(),created:today(),demo:false,topics:[],lessons:[]},vals);
     if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(e=>tplEntry(e,defLessons(s)));
-    DB.students.push(s);DB.order.push(s.id);ensurePlan(s);save();UI.modal=null;UI.drawer=s.id;renderAll();toast('Ученик добавлен');
+    DB.students.push(s);DB.order.push(s.id);ensurePlan(s);save();UI.modal=null;UI.drawer=s.id;renderAll();toast(badSlot?'Ученик добавлен. Проверь слот в будни раньше 19:00':'Ученик добавлен');
   }
 }
 function saveLesson(f){
