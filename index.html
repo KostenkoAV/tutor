@@ -138,6 +138,9 @@ select,input,textarea{font:15px -apple-system,system-ui,sans-serif;color:var(--t
 .setrow input[type=range]{accent-color:var(--accent);width:150px}
 .setrow .num{font-size:12.5px;color:var(--muted);min-width:56px;text-align:right}
 .prevcard .scard{cursor:default;animation:none;border:1px solid var(--line);border-radius:var(--radius);padding:10px;background:var(--surface2)}
+.frm{flex-wrap:wrap}
+.frm .grow{min-width:150px}
+.frm input[type=date],.frm input[type=time]{min-width:0}
 .schrow{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 .schrow select,.schrow input{margin:0;padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface2)}
 .schrow select{width:78px}
@@ -198,6 +201,8 @@ body.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .badge.done{color:var(--muted);background:var(--surface2);border-color:var(--line2)}
 .badge.done i{background:var(--muted);box-shadow:none}
 .debtchip{font-size:11.5px;font-weight:800;color:var(--warn);background:rgba(255,176,32,.13);border:1px solid rgba(255,176,32,.45);
+  padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.credchip{font-size:11.5px;font-weight:800;color:var(--good);background:rgba(34,229,132,.12);border:1px solid rgba(34,229,132,.45);
   padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
 .pbar{height:8px;border-radius:6px;background:var(--track);overflow:hidden}
 .pbar div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--good));
@@ -288,7 +293,7 @@ body[data-density=compact] .stat .num{font-size:22px}
 </linearGradient></defs></svg>
 <script>
 'use strict';
-const LS='tutor.db.v5',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1';
+const LS='tutor.db.v6',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1';
 const EXAMS=['','ОГЭ','ЕГЭ база','ЕГЭ профиль'];
 const EXKEY={'ОГЭ':'oge','ЕГЭ база':'base','ЕГЭ профиль':'prof','':'none'};
 const DEF_LESSONS={'ОГЭ':2,'ЕГЭ база':4,'ЕГЭ профиль':5,'':2};
@@ -381,6 +386,44 @@ const money=x=>String(Math.round(Number(x)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,
 const parseNum=t=>{const n=parseFloat(String(t||'').trim().replace(',','.').replace(/\s/g,''));return isNaN(n)?0:n};
 const numText=x=>{x=Number(x)||0;return x===0?'':String(x)};
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2);
+/* ---------- тетрадь оплат (импорт) ---------- */
+const KEYMAP={V:['Всеволод'],Va:['Варвара'],M:['Марк'],NA:['Настя','Артемий'],B:['Богдан'],A:['Алина'],Vo:['Вова'],D:['Даша']};
+const LEDGER=[
+['2026-06-23','V',1300],['2026-06-24','Va',1500],['2026-06-25','V',1300],['2026-06-26','Va',1500],['2026-06-27','M',2250],
+['2026-06-29','V',1300],['2026-07-01','Va',2250],['2026-07-02','V',1300],['2026-07-04','M',2250],
+['2026-07-06','V',1300],['2026-07-07','Va',2250],['2026-07-08','M',1500],['2026-07-09','V',1300],
+['2026-07-13','V',1300],['2026-07-14','Va',2250],['2026-07-15','Va',2250],['2026-07-16','V',1300],['2026-07-17','Va',2250],
+['2026-07-20','V',1300],['2026-07-21','Va',1500],['2026-07-23','V',1300],
+['2026-07-27','V',1300],['2026-07-30','V',1300],['2026-08-01','M',2250],
+['2026-08-03','V',1300],['2026-08-06','V',1300],['2026-08-06','M',1500],['2026-08-08','M',2250],
+['2026-08-17','V',1300],['2026-08-20','V',1300],
+['2026-08-24','V',1300],['2026-08-26','M',2250],['2026-08-27','V',1300],['2026-08-29','M',2250],
+['2026-08-31','V',1300],['2026-09-01','NA',5000,'переплата 2000'],['2026-09-01','NA',1000,'переплата 0'],['2026-09-05','M',2250],
+['2026-09-07','V',1300],['2026-09-09','B',1500],['2026-09-10','V',1300],['2026-09-10','A',1500],['2026-09-12','B',1500],
+['2026-09-14','V',1500,'переплата 200'],['2026-09-16','B',1500],['2026-09-16','Vo',1500],['2026-09-17','NA',4500],['2026-09-18','V',1300,'переплата 200'],['2026-09-19','M',3000],
+['2026-09-22','NA',3000],['2026-09-23','B',1500],['2026-09-24','NA',3000],['2026-09-26','B',1500],['2026-09-26','M',3000],
+['2026-09-28','V',1950,'переплата 200'],['2026-09-29','NA',3000],['2026-09-30','B',1500],['2026-10-01','NA',3000],['2026-10-02','V',1750,'переплата 0'],['2026-10-03','B',1500],['2026-10-03','M',3000],
+['2026-10-05','V',1950],['2026-10-06','NA',3000],['2026-10-07','B',1500],['2026-10-08','NA',5000,'переплата 2000'],['2026-10-09','V',1950],['2026-10-10','B',1500],['2026-10-10','M',3000],
+['2026-10-12','V',1300],['2026-10-13','NA',1000,'переплата 0'],['2026-10-14','B',1500],['2026-10-15','NA',5000,'переплата 2000'],['2026-10-16','V',1300],['2026-10-17','B',1500],
+['2026-10-19','V',1300],['2026-10-20','NA',1000,'переплата 0'],['2026-10-21','B',1500],['2026-10-22','NA',3000],['2026-10-23','V',1300],['2026-10-24','B',1500],['2026-10-24','M',3000],
+['2026-10-26','V',1300],['2026-10-27','M',1500],['2026-10-28','B',1500],['2026-10-29','D',1500],['2026-10-30','V',1300],['2026-10-31','B',1500],['2026-10-31','M',3000],['2026-10-31','D',3000],
+['2026-11-02','V',1300],['2026-11-05','NA',3000],['2026-11-06','V',1300],['2026-11-07','B',1500,'переплата 500'],['2026-11-07','M',3000],['2026-11-07','D',3000],
+['2026-11-09','V',1300],['2026-11-10','NA',3000],['2026-11-13','V',1300],['2026-11-14','M',3000],['2026-11-14','D',5000,'переплата 2000'],
+['2026-11-16','V',1300],['2026-11-17','NA',3000],['2026-11-19','NA',3000],['2026-11-20','V',1300],['2026-11-21','B',1750,'переплата 0'],['2026-11-21','M',3000],['2026-11-21','D',3000,'переплата 2000'],
+['2026-11-24','NA',5000,'переплата 2000'],['2026-11-25','B',2250],['2026-11-26','NA',1000,'переплата 0'],['2026-11-28','B',2250],['2026-11-28','M',3000],['2026-11-28','D',1000,'переплата 0'],
+['2026-11-30','V',1300],['2026-12-01','NA',3000],['2026-12-03','NA',3000],['2026-12-04','V',1950],['2026-12-05','B',2250],['2026-12-05','D',3000],['2026-12-06','M',3000]
+];
+const ROSTER=[
+{fio:'Марк',grade:11,exam:'ЕГЭ база',rate:1500,status:'active',schedule:[{day:'Сб',from:'11:30',to:'13:30'}],goal:'ЕГЭ база на высокий балл',notes:''},
+{fio:'Даша',grade:9,exam:'ОГЭ',rate:1500,status:'active',schedule:[{day:'Сб',from:'14:00',to:'16:00'}],goal:'ОГЭ',notes:''},
+{fio:'Богдан',grade:10,exam:'ЕГЭ профиль',rate:1500,status:'active',schedule:[{day:'Ср',from:'19:00',to:'20:00'},{day:'Сб',from:'10:00',to:'11:00'}],goal:'ЕГЭ профиль',notes:'При отработках: Ср 19:00–20:30, Сб 9:30–11:00 ( durata и цена растут соответственно).'},
+{fio:'Всеволод',grade:11,exam:'ЕГЭ профиль',rate:1300,status:'active',schedule:[{day:'Пн',from:'19:00',to:'20:00'},{day:'Пт',from:'19:00',to:'20:00'}],goal:'ЕГЭ профиль',notes:'Занимаемся с 10 класса, учитываем только занятия из журнала. При отработках: Пн/Пт 19:00–20:30.'},
+{fio:'Настя',grade:6,exam:'',rate:1500,status:'active',schedule:[{day:'Вт',from:'19:00',to:'20:00'},{day:'Чт',from:'19:00',to:'20:00'}],goal:'Подготовка к школе',notes:'Оплаты часто общие с Артемием (строка «Настя и Артемий» = 2 ученика и 2 занятия).'},
+{fio:'Артемий',grade:6,exam:'',rate:1500,status:'active',schedule:[{day:'Вт',from:'20:00',to:'21:00'},{day:'Чт',from:'20:00',to:'21:00'}],goal:'Подготовка к школе',notes:'Оплаты часто общие с Настей.'},
+{fio:'Алина',grade:6,exam:'',rate:1500,status:'pause',schedule:[],goal:'Подготовка к школе',notes:'Сейчас на паузе. Занятия были после основных учеников.'},
+{fio:'Вова',grade:6,exam:'',rate:1500,status:'pause',schedule:[],goal:'Подготовка к школе',notes:'Сейчас на паузе. Занятия были после основных учеников.'},
+{fio:'Варвара',grade:5,exam:'',rate:1500,status:'done',schedule:[],goal:'Подготовка к школе',notes:'Курс завершён. Занятия были 19:00–20:00.'}
+];
 function slotHours(sl){if(!sl||!sl.from||!sl.to)return 0;const a=sl.from.split(':').map(Number),b=sl.to.split(':').map(Number);
   return Math.max(0,((b[0]||0)*60+(b[1]||0)-((a[0]||0)*60+(a[1]||0)))/60)}
 function lessonsPerWeek(s){return (s.schedule||[]).reduce((n,sl)=>n+slotHours(sl),0)}
@@ -409,15 +452,17 @@ function tStats(s){let d=0,t=0;(s.topics||[]).forEach(x=>{
   else{t+=1;if(x.done)d+=1}});
   return{d,t,p:t?Math.round(100*d/t):0}}
 function lStats(s){
-  let earned=0,debt=0,hours=0,held=0,missed=0,plan=0;
+  let cost=0,hours=0,held=0,missed=0,plan=0;
   (s.lessons||[]).forEach(x=>{
     const st=x.status||'held';
-    if(st==='held'){held++;hours+=Number(x.duration)||1;const a=Number(x.amount)||0;if(x.paid)earned+=a;else debt+=a}
+    if(st==='held'){held++;hours+=Number(x.duration)||1;cost+=Number(x.amount)||0}
     else if(st==='missed'){missed++}
     else plan++;
   });
-  return{n:(s.lessons||[]).length,held,missed,plan,hours,earned,debt};
+  return{n:(s.lessons||[]).length,held,missed,plan,hours,cost};
 }
+function paidIn(s){return Math.round((DB.payments||[]).reduce((n,p)=>(p.students||[]).indexOf(s.id)>=0?n+p.amount/p.students.length:n,0)*100)/100}
+function balance(s){return Math.round((paidIn(s)-lStats(s).cost)*100)/100}
 function neededStats(s){
   let total=0,left=0;
   (s.topics||[]).forEach(x=>{const L=topicLessons(x,s);total+=L;if(!x.done)left+=L});
@@ -449,7 +494,7 @@ function ensurePlan(s){
     const k=p.date+'|'+p.time;
     if(!have.has(k)){
       s.lessons.push({id:uid(),planned:true,status:'plan',date:p.date,time:p.time,duration:p.duration,
-        amount:Math.round((s.rate||0)*p.duration*100)/100,topic:'',homework:'',paid:false,reason:''});
+        amount:Math.round((s.rate||0)*p.duration*100)/100,topic:'',homework:'',reason:''});
       have.add(k);
     }
   });
@@ -483,15 +528,16 @@ function normalizePhone(p){
   if(d.length===10)d='7'+d;
   return d;
 }
-function debtText(s,l){
-  return 'Здравствуйте! По занятиям '+s.fio+': проведено '+l.held+' занятий ('+l.hours+' ч), оплачено '+money(l.earned)+', остаток к оплате '+money(l.debt)+'. Спасибо!';
+function debtText(s){
+  const b=balance(s),l=lStats(s);
+  return 'Здравствуйте! По занятиям '+s.fio+': проведено '+l.held+' занятий ('+l.hours+' ч) на '+money(l.cost)+', внесено '+money(paidIn(s))+', остаток к оплате '+money(-b)+'. Спасибо!';
 }
 function reportText(s){
-  const l=lStats(s),t=tStats(s);
+  const l=lStats(s),t=tStats(s),b=balance(s);
   const month=new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
   return 'Отчёт по занятиям, '+month+'\n'+s.fio+', '+s.grade+' класс'+(s.exam?' ('+s.exam+')':'')+'\n'
-  +'Проведено: '+l.held+' занятий ('+l.hours+' ч)\nТемы: '+t.d+' из '+t.p+'% программы\n'
-  +'Оплачено: '+money(l.earned)+'\nДолг: '+money(l.debt);
+  +'Проведено: '+l.held+' занятий ('+l.hours+' ч)\nТемы: '+t.d+' из '+t.t+' ('+t.p+'% программы)\n'
+  +'Внесено оплат: '+money(paidIn(s))+'\n'+(b<0?'Долг: '+money(-b):'Переплата: '+money(b));
 }
 function roundRectPath(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 function reportURL(s){
@@ -504,8 +550,8 @@ function reportURL(s){
   x.font='700 40px -apple-system,Segoe UI,sans-serif';x.fillStyle='#cfd2f2';x.fillText(s.fio,92,216);
   x.font='600 28px -apple-system,Segoe UI,sans-serif';x.fillStyle='#9aa3c0';
   x.fillText(new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+' · '+s.grade+' класс'+(s.exam?' · '+s.exam:''),92,262);
-  const l=lStats(s),t=tStats(s);
-  const rows=[['Проведено занятий',l.held+' ('+l.hours+' ч)'],['Тем пройдено',t.d+' из '+t.t+' ('+t.p+'%)'],['Оплачено',money(l.earned)],['Долг',money(l.debt)],['Занятий в неделю',lessonsPerWeek(s)+' ч']];
+  const l=lStats(s),t=tStats(s),b=balance(s);
+  const rows=[['Проведено занятий',l.held+' ('+l.hours+' ч)'],['Тем пройдено',t.d+' из '+t.t+' ('+t.p+'%)'],['Внесено оплат',money(paidIn(s))],[b<0?'Долг':'Переплата',money(Math.abs(b))],['Занятий в неделю',lessonsPerWeek(s)+' ч']];
   let y=360;
   rows.forEach(rw=>{
     x.font='600 30px -apple-system,Segoe UI,sans-serif';x.fillStyle='#9aa3c0';x.fillText(rw[0],92,y);
@@ -536,7 +582,56 @@ function buildTopics(list,doneN,def){
     return{name:e.n,done,date:dt,lessons:def,subs:e.subs.map(x=>({name:x,done,date:done?off(-28+i*2):''}))};
   });
 }
+function seed(){
+  const students=ROSTER.map(r=>Object.assign({id:uid(),demo:false,created:'2026-06-23',phone:'',parent_phone:'',
+    defLessons:DEF_LESSONS[r.exam]||2,examDate:'',startDate:'',topics:buildTopics(r.exam?TPL[r.exam]:['Повторение','Счёт и дроби','Текстовые задачи','Геометрия'],0,DEF_LESSONS[r.exam]||2),lessons:[]},r,{schedule:(r.schedule||[]).slice()}));
+  const byName={};students.forEach(s=>byName[s.fio]=s);
+  const payments=[];
+  LEDGER.forEach(row=>{
+    const date=row[0],names=KEYMAP[row[1]],amount=row[2],note=row[3]||'';
+    payments.push({id:uid(),date,amount,students:names.map(n=>byName[n].id),note});
+    names.forEach(n=>{const s=byName[n];if(!s.startDate||date<s.startDate)s.startDate=date});
+  });
+  students.forEach(s=>{if(!s.startDate)s.startDate='2026-09-01'});
+  return {order:[],students,payments};
+}
+function migrateAll(){
+  if(!Array.isArray(DB.payments))DB.payments=[];
+  (DB.students||[]).forEach(s=>{
+    s.schedule=migrateSchedule(s.schedule);
+    if(s.startDate==null)s.startDate='';
+    if(s.examDate==null)s.examDate='';
+    if(!s.status||STATUSES.indexOf(s.status)<0)s.status='active';
+    (s.lessons||[]).forEach(l=>{
+      if(l.duration==null)l.duration=1;
+      if(l.time==null)l.time='';
+      if(l.reason==null)l.reason='';
+      if(!l.status)l.status=l.planned?'plan':'held';
+      if(l.planned==null)l.planned=false;
+      if(!l.id)l.id=uid();
+    });
+    ensurePlan(s);
+  });
+}
 let S=(()=>{try{const v=JSON.parse(localStorage.getItem(LSU));if(v&&v.theme)return Object.assign({theme:'dark',accent:'#6d5efc',density:'normal',radius:16,glow:55,font:16,motion:true},v)}catch(e){}return{theme:'dark',accent:'#6d5efc',density:'normal',radius:16,glow:55,font:16,motion:true}})();
+function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.students))return d}catch(e){}return null}
+let DB=loadDB()||seed();
+migrateAll();
+let VIEWS=(()=>{try{const v=JSON.parse(localStorage.getItem(LSV));return Array.isArray(v)?v:[]}catch(e){return[]}})();
+const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',stf:'active',sort:'name',q:'',bulk:false,sel:new Set(),exp:new Set()};
+const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null;
+function syncOrder(){DB.order=(DB.order||[]).filter(id=>DB.students.some(s=>s.id===id));DB.students.forEach(s=>{if(DB.order.indexOf(s.id)<0)DB.order.push(s.id)})}
+syncOrder();
+function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}dailyBackup()}
+function dailyBackup(){try{localStorage.setItem(LSB+today(),JSON.stringify({t:Date.now(),data:DB}));
+  const ks=Object.keys(localStorage).filter(k=>k.indexOf(LSB)===0).sort();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}}
+function saveViews(){try{localStorage.setItem(LSV,JSON.stringify(VIEWS))}catch(e){}}
+function snapshot(){UNDO.push(JSON.stringify(DB));if(UNDO.length>10)UNDO.shift()}
+function undo(){if(!UNDO.length)return;DB=JSON.parse(UNDO.pop());migrateAll();syncOrder();save();UI.toast=null;renderAll();toast('Восстановлено',false)}
+function toast(msg,undoable){UI.toast={msg,undoable:!!undoable};clearTimeout(toastTimer);toastTimer=setTimeout(()=>{UI.toast=null;renderOverlays()},6000);renderOverlays()}
+const getS=id=>DB.students.find(s=>s.id===id);
+const namesOf=p=>(p.students||[]).map(id=>{const s=getS(id);return s?s.fio:'?'}).join(' + ');
+save();
 function applyUI(){
   const dark=S.theme==='dark',r=document.documentElement.style;
   document.documentElement.dataset.theme=S.theme;
@@ -569,53 +664,6 @@ function applyUI(){
   const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=dark?'#07080f':'#f2f3fa';
 }
 function saveUI(){try{localStorage.setItem(LSU,JSON.stringify(S))}catch(e){}}
-function mkStudent(fio,grade,exam,rate,phone,pphone,schedule,goal,notes,doneN,lessons,extra){
-  const list=exam?TPL[exam]:['Дроби и проценты','Линейные уравнения','Текстовые задачи','Углы и треугольники','Площади фигур','Координатная прямая','Статистика','Работа с графиками'];
-  const def=DEF_LESSONS[exam]||2;
-  return Object.assign({id:uid(),demo:true,created:off(-90),fio,grade,exam,phone,parent_phone:pphone,rate,status:'active',
-    schedule:migrateSchedule(schedule),startDate:off(-90),examDate:exam?off(150):'',defLessons:def,goal,notes,
-    topics:buildTopics(list,doneN,def),
-    lessons:lessons.map(L=>({id:uid(),planned:false,status:'held',date:off(L[0]),time:'',topic:L[1],homework:L[2],duration:L[4]||1,amount:rate*(L[4]||1),paid:L[3],reason:''}))},extra||{});
-}
-function seed(){return {order:[],students:[
-  mkStudent('Абрамова София',9,'ОГЭ',1500,'+7 912 400-18-22','+7 912 400-18-23','Пн, Ср 16:00-17:00','ОГЭ на «5»','Боится геометрии, хвалить за прогресс.',12,[[-2,'Квадратные уравнения','№21.1–21.8',true],[-5,'Теорема Пифагора','№24.1–24.6',true,1.5],[-9,'Проценты и сплавы','№22.3–22.7',true],[-12,'Функции и графики','№23.1–23.4',true],[-16,'Подобие треугольников','№25.1–25.3',true],[-19,'Практические задачи','Вариант 12 целиком',false]]),
-  mkStudent('Белов Артём',11,'ЕГЭ профиль',2000,'+7 921 774-05-11','+7 921 774-05-12','Вт, Чт 18:30-20:00','80+ баллов','Сильный, но теряет баллы на оформлении.',8,[[-1,'Экономическая задача','Кредиты: 3 задачи',true],[-4,'Задача с параметром','Графический метод',true,1.5],[-8,'Тригонометрические уравнения','Отбор корней',true],[-11,'Стереометрия','Сечения и углы',false],[-15,'Производная и графики','Касательные',true]]),
-  mkStudent('Гусева Мария',11,'ЕГЭ база',1200,'+7 905 310-77-40','+7 905 310-77-41','Сб 11:00-12:00','Уверенная «4»','Быстро устаёт — делаем паузы.',7,[[-3,'Планиметрия','Площади и углы',true],[-7,'Теория вероятностей','Все типы',true],[-10,'Таблицы и диаграммы','Задания 1–5',true]]),
-  mkStudent('Дмитриев Кирилл',8,'',1000,'+7 931 268-90-05','+7 931 268-90-06','Пт 15:00-16:00','Подтянуть школу','Родители просят отчёты раз в месяц.',3,[[-2,'Линейные уравнения','№№ 214–220',true],[-6,'Дроби и проценты','Контрольная',false]]),
-  mkStudent('Ефимова Алиса',10,'ЕГЭ профиль',1800,'+7 981 555-32-77','+7 981 555-32-78','Ср, Вс 17:00-18:30','Начать подготовку заранее','Олимпиадная математика.',2,[[-1,'Планиметрия (№1)','Углы окружности',false,1.5]])
-]}}
-function migrateAll(){(DB.students||[]).forEach(s=>{
-  s.schedule=migrateSchedule(s.schedule);
-  if(s.startDate==null)s.startDate='';
-  if(s.examDate==null)s.examDate='';
-  if(!s.status||STATUSES.indexOf(s.status)<0)s.status='active';
-  (s.lessons||[]).forEach(l=>{
-    if(l.duration==null)l.duration=1;
-    if(l.time==null)l.time='';
-    if(l.reason==null)l.reason='';
-    if(!l.status)l.status=l.planned?'plan':'held';
-    if(l.planned==null)l.planned=false;
-    if(!l.id)l.id=uid();
-  });
-  ensurePlan(s);
-})}
-function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.students))return d}catch(e){}return null}
-let DB=loadDB()||seed();
-migrateAll();
-let VIEWS=(()=>{try{const v=JSON.parse(localStorage.getItem(LSV));return Array.isArray(v)?v:[]}catch(e){return[]}})();
-const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',stf:'active',sort:'name',q:'',bulk:false,sel:new Set(),exp:new Set()};
-const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null;
-function syncOrder(){DB.order=(DB.order||[]).filter(id=>DB.students.some(s=>s.id===id));DB.students.forEach(s=>{if(DB.order.indexOf(s.id)<0)DB.order.push(s.id)})}
-syncOrder();
-function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}dailyBackup()}
-function dailyBackup(){try{localStorage.setItem(LSB+today(),JSON.stringify({t:Date.now(),data:DB}));
-  const ks=Object.keys(localStorage).filter(k=>k.indexOf(LSB)===0).sort();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}}
-function saveViews(){try{localStorage.setItem(LSV,JSON.stringify(VIEWS))}catch(e){}}
-function snapshot(){UNDO.push(JSON.stringify(DB));if(UNDO.length>10)UNDO.shift()}
-function undo(){if(!UNDO.length)return;DB=JSON.parse(UNDO.pop());migrateAll();syncOrder();save();UI.toast=null;renderAll();toast('Восстановлено',false)}
-function toast(msg,undoable){UI.toast={msg,undoable:!!undoable};clearTimeout(toastTimer);toastTimer=setTimeout(()=>{UI.toast=null;renderOverlays()},6000);renderOverlays()}
-const getS=id=>DB.students.find(s=>s.id===id);
-save();
 function months(n){const out=[];const d=new Date();for(let i=n-1;i>=0;i--){const t=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(iso(t).slice(0,7))}return out}
 function spark(series,color){
   const w=120,h=30,max=Math.max.apply(null,series.concat([1])),min=Math.min.apply(null,series.concat([0]));
@@ -667,8 +715,8 @@ function filtered(){
   if(UI.sort==='name')ss.sort(byName);
   else if(UI.sort==='grade')ss.sort((a,b)=>(a.grade-b.grade)||byName(a,b));
   else if(UI.sort==='progress')ss.sort((a,b)=>tStats(b).p-tStats(a).p||byName(a,b));
-  else if(UI.sort==='debt')ss.sort((a,b)=>lStats(b).debt-lStats(a).debt||byName(a,b));
-  else if(UI.sort==='earned')ss.sort((a,b)=>lStats(b).earned-lStats(a).earned||byName(a,b));
+  else if(UI.sort==='debt')ss.sort((a,b)=>Math.min(0,balance(b))-Math.min(0,balance(a))||byName(a,b));
+  else if(UI.sort==='earned')ss.sort((a,b)=>paidIn(b)-paidIn(a)||byName(a,b));
   else ss.sort((a,b)=>DB.order.indexOf(a.id)-DB.order.indexOf(b.id));
   return ss;
 }
@@ -684,6 +732,12 @@ function statusChip(l){
   if(st==='held')return '<span class="st held">'+icon('check',12)+'было</span>';
   if(st==='missed')return '<span class="st missed">'+icon('ban',12)+'не было'+(l.reason?': '+esc(l.reason):'')+'</span>';
   return '<span class="st plan">'+icon('clock',12)+'запланировано</span>';
+}
+function balChip(s){
+  const b=balance(s);
+  if(b<-0.001)return '<span class="debtchip">'+icon('wallet',12)+'долг '+money(-b)+'</span>';
+  if(b>0.001)return '<span class="credchip">'+icon('check',12)+'переплата '+money(b)+'</span>';
+  return '<span class="credchip" style="color:var(--muted);border-color:var(--line2);background:var(--surface2)">расчётно</span>';
 }
 function agendaRow(it){
   const s=it.s,l=it.l,i=it.i,k=EXKEY[s.exam];
@@ -712,47 +766,61 @@ function vWeek(){
 }
 function vMoney(){
   const ms=months(6);
-  const perMonth=ms.map(m=>DB.students.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&l.paid&&String(l.date).slice(0,7)===m).reduce((a,l)=>a+(Number(l.amount)||0),0),0));
+  const pays=DB.payments||[];
+  const perMonth=ms.map(m=>pays.filter(p=>String(p.date).slice(0,7)===m).reduce((n,p)=>n+p.amount,0));
   const all=DB.students;
-  const totEarned=all.reduce((n,s)=>n+lStats(s).earned,0);
-  const totHeld=all.reduce((n,s)=>n+lStats(s).held,0);
+  const totIn=pays.reduce((n,p)=>n+p.amount,0);
+  const totCost=all.reduce((n,s)=>n+lStats(s).cost,0);
   const totHours=all.reduce((n,s)=>n+lStats(s).hours,0);
-  const avg=totHeld?Math.round(totEarned/totHeld):0;
+  const totHeld=all.reduce((n,s)=>n+lStats(s).held,0);
+  const avg=totHeld?Math.round(totCost/totHeld):0;
   const wd=DAYS.map((d,di)=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&(new Date(l.date).getDay()+6)%7===di).reduce((a,l)=>a+(Number(l.duration)||1),0),0));
   const maxWd=Math.max.apply(null,wd.concat([1]));
   const plan30=all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()&&l.date<=off(30)).reduce((a,l)=>a+(Number(l.amount)||0),0),0);
   const maxM=Math.max.apply(null,perMonth.concat([1]));
   const bars=ms.map((m,i)=>'<div class="bar"><span>'+Math.round(perMonth[i]/1000)+'т</span><i style="height:'+Math.max(6,Math.round(100*perMonth[i]/maxM))+'%"></i><b>'+m.slice(5)+' мес</b></div>').join('');
   const wbars=DAYS.map((d,i)=>'<div class="bar"><span>'+wd[i]+'ч</span><i style="height:'+Math.max(6,Math.round(100*wd[i]/maxWd))+'%;background:linear-gradient(180deg,var(--teal),var(--good))"></i><b>'+d+'</b></div>').join('');
-  const list=all.slice().sort((a,b)=>lStats(b).earned-lStats(a).earned);
-  return '<div class="top"><h1 class="row">'+icon('chart',22)+'Аналитика дохода</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
-  +'<div class="stats"><div class="stat m"><div class="hd">'+icon('wallet',14)+'всего заработано</div><div class="num">'+money(totEarned)+'</div></div>'
+  const list=all.slice().sort((a,b)=>paidIn(b)-paidIn(a));
+  const plist=pays.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
+  return '<div class="top"><h1 class="row">'+icon('chart',22)+'Деньги</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
+  +'<div class="stats"><div class="stat m"><div class="hd">'+icon('wallet',14)+'получено всего</div><div class="num">'+money(totIn)+'</div></div>'
   +'<div class="stat i"><div class="hd">'+icon('check',14)+'средний чек</div><div class="num">'+money(avg)+'</div></div>'
   +'<div class="stat t"><div class="hd">'+icon('clock',14)+'проведено часов</div><div class="num">'+totHours+' ч</div></div>'
   +'<div class="stat g"><div class="hd">'+icon('cal',14)+'план на 30 дней</div><div class="num">'+money(plan30)+'</div></div></div>'
-  +'<div class="card"><b>Доход по месяцам (оплаченные занятия)</b><div class="bars">'+bars+'</div></div>'
+  +'<div class="card"><b>Получено по месяцам</b><div class="bars">'+bars+'</div></div>'
   +'<div class="card"><b>Загрузка по дням недели (часы)</b><div class="bars">'+wbars+'</div><div class="muted" style="margin-top:6px">Низкие столбики — дни, куда выгодно добавить слоты.</div></div>'
-  +'<div class="card listcard">'+list.map(s=>{const l=lStats(s);
-    return '<div class="item"><span class="main"><b>'+esc(s.fio)+'</b><div class="muted">'+l.hours+' ч · проведено '+l.held+' · ставка '+money(s.rate)+'/ч</div></span>'
-    +'<span class="row" style="gap:10px"><b class="ok num">'+money(l.earned)+'</b>'+(l.debt>0?'<span class="debtchip">'+money(l.debt)+'</span>':'')+'</span></div>'}).join('')+'</div>';
+  +'<div class="card listcard">'+list.map(s=>{const l=lStats(s),b=balance(s);
+    return '<div class="item"><span class="main"><b>'+esc(s.fio)+'</b><div class="muted">внесено '+money(paidIn(s))+' · проведено на '+money(l.cost)+'</div></span>'
+    +'<span class="row" style="gap:8px;flex:none">'+balChip(s)+'</span></div>'}).join('')+'</div>'
+  +'<div class="top" style="margin-top:14px"><h2 style="margin:0">Журнал платежей</h2><button class="btn small" data-action="payment-add">'+icon('plus',15)+'Платёж</button></div>'
+  +'<div class="muted" style="margin:2px 2px 6px">Сюда импортирована твоя тетрадь. Строку можно поправить или удалить.</div>'
+  +'<div class="card listcard">'+(plist.length?plist.map(p=>'<div class="item"><span class="main" data-action="payment-edit" data-pid="'+p.id+'">'
+    +'<span class="row" style="flex-wrap:wrap;gap:6px"><b class="num">'+ruDate(p.date)+'</b><span class="grow"></span><b class="ok">'+money(p.amount)+'</b></span>'
+    +'<div>'+esc(namesOf(p))+(p.students&&p.students.length>1?' <span class="muted">(по '+money(p.amount/p.students.length)+' на каждого)</span>':'')+'</div>'
+    +(p.note?'<div class="muted">'+esc(p.note)+'</div>':'')
+    +'</span><span class="del" data-action="payment-del" data-pid="'+p.id+'">'+icon('trash',16)+'</span></div>').join('')
+    :'<div class="item muted">Платежей пока нет.</div>')+'</div>';
 }
 function vDebts(){
-  const list=DB.students.map(s=>({s,l:lStats(s)})).filter(x=>x.l.debt>0).sort((a,b)=>b.l.debt-a.l.debt);
-  const total=list.reduce((n,x)=>n+x.l.debt,0);
-  return '<div class="top"><h1 class="row">'+icon('wallet',22)+'Долги</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
-  +'<div class="card"><b>Всего к получению: <span class="warnc">'+money(total)+'</span></b><div class="muted">Кнопки открывают мессенджер с готовым текстом напоминания.</div></div>'
-  +(list.length?'<div class="card listcard">'+list.map(x=>{
+  const rows=DB.students.map(s=>({s,b:balance(s)}));
+  const debtors=rows.filter(x=>x.b<-0.001).sort((a,b)=>a.b-b.b);
+  const creditors=rows.filter(x=>x.b>0.001).sort((a,b)=>b.b-a.b);
+  const total=debtors.reduce((n,x)=>n+(-x.b),0);
+  return '<div class="top"><h1 class="row">'+icon('wallet',22)+'Расчёты с родителями</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
+  +'<div class="card"><b>Всего к получению: <span class="warnc">'+money(total)+'</span></b><div class="muted">Баланс = все оплаты − стоимость проведённых занятий. Кнопки открывают мессенджер с готовым текстом.</div></div>'
+  +(debtors.length?'<h2>Должны</h2><div class="card listcard">'+debtors.map(x=>{
     const ph=normalizePhone(x.s.parent_phone||x.s.phone);
-    const txt=debtText(x.s,x.l);
-    return '<div class="item"><span class="main"><b>'+esc(x.s.fio)+'</b><div class="muted">'+x.l.held+' занятий · '+x.l.hours+' ч</div></span>'
-    +'<span class="row" style="gap:6px;flex:none"><b class="warnc num">'+money(x.l.debt)+'</b></span></div>'
-    +'<div class="item" style="background:var(--surface2)"><span class="main muted">Напомнить:</span><span class="row" style="gap:6px">'
+    const txt=debtText(x.s);
+    return '<div class="item"><span class="main"><b>'+esc(x.s.fio)+'</b><div class="muted">проведено на '+money(lStats(x.s).cost)+' · внесено '+money(paidIn(x.s))+'</div></span>'
+    +'<span class="row" style="gap:6px;flex:none"><b class="warnc num">'+money(-x.b)+'</b></span></div>'
+    +'<div class="item" style="background:var(--surface2)"><span class="main muted">Напомнить:</span><span class="row" style="gap:6px;flex-wrap:wrap">'
     +(ph?'<a class="btn small green" style="margin:0" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(txt)+'">WhatsApp</a>'
         +'<a class="btn small" style="margin:0" target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent('Репетитор')+'&text='+encodeURIComponent(txt)+'">Telegram</a>'
         +'<a class="btn small ghost" style="margin:0" href="sms:+'+ph+'?&body='+encodeURIComponent(txt)+'">SMS</a>'
       :'<span class="muted">нет телефона</span>')
     +'</span></div>';
-  }).join('')+'</div>':'<div class="card empty"><div class="big">'+icon('checkcircle',44)+'</div><b>Долгов нет</b></div>');
+  }).join('')+'</div>':'<div class="card empty"><div class="big">'+icon('checkcircle',44)+'</div><b>Долгов нет</b></div>')
+  +(creditors.length?'<h2>Переплата (зачтётся в следующие занятия)</h2><div class="card listcard">'+creditors.map(x=>'<div class="item"><span class="main"><b>'+esc(x.s.fio)+'</b></span><span class="credchip">'+money(x.b)+'</span></div>').join('')+'</div>':'');
 }
 function vUI(){
   return '<div class="top"><h1 class="row">'+icon('sliders',22)+'Вид приложения</h1><button class="btn small ghost" data-action="ui-reset">'+icon('undo',15)+'Сбросить</button></div>'
@@ -782,13 +850,14 @@ function vUI(){
 function vHome(){
   const all=DB.students,ms=months(6),month=today().slice(0,7);
   const act=all.filter(s=>(s.status||'active')==='active');
+  const pays=DB.payments||[];
   const lessonsMonth=all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&String(l.date).slice(0,7)===month).length,0);
-  const debt=all.reduce((n,s)=>n+lStats(s).debt,0);
-  const earned=all.reduce((n,s)=>n+lStats(s).earned,0);
+  const debt=all.reduce((n,s)=>n+Math.max(0,-balance(s)),0);
+  const earned=pays.reduce((n,p)=>n+p.amount,0);
   const avg=act.length?Math.round(act.reduce((n,s)=>n+tStats(s).p,0)/act.length):0;
   const sLess=ms.map(m=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&String(l.date).slice(0,7)===m).length,0));
-  const sEarn=ms.map(m=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&l.paid&&String(l.date).slice(0,7)===m).reduce((a,l)=>a+(Number(l.amount)||0),0),0));
-  const sDebt=ms.map(m=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&!l.paid&&String(l.date).slice(0,7)===m).reduce((a,l)=>a+(Number(l.amount)||0),0),0));
+  const sEarn=ms.map(m=>pays.filter(p=>String(p.date).slice(0,7)===m).reduce((n,p)=>n+p.amount,0));
+  const sDebt=ms.map(m=>all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&!l.paidOld&&String(l.date).slice(0,7)===m).reduce((a,l)=>a+(Number(l.amount)||0),0),0));
   const sProg=ms.map(m=>{const ss=act.filter(s=>String(s.created||'').slice(0,7)<=m);return ss.length?Math.round(ss.reduce((n,s)=>n+tStats(s).p,0)/ss.length):0});
   const todayItems=agendaItems(today());
   const standalone=(navigator.standalone===true)||matchMedia('(display-mode: standalone)').matches;
@@ -806,21 +875,21 @@ function vHome(){
     +top.map(s=>{const t=tStats(s);return '<div class="chartrow ex-'+EXKEY[s.exam]+'"><span class="lbl">'+esc(s.fio)+'</span><span class="tr"><div style="width:'+t.p+'%;background:linear-gradient(90deg,var(--ex),var(--accent2))"></div></span><span class="val">'+t.p+'%</span></div>'}).join('')
     +'<div class="legend">'+EXAMS.filter(Boolean).map(e=>'<span><i style="background:var(--ex-'+EXKEY[e]+')"></i>'+e+'</span>').join('')+'<span><i style="background:var(--ex-none)"></i>Без экзамена</span></div></div>':'';
   return (showInstall?'<div class="banner install"><div style="color:var(--accent)">'+icon('plus',22)+'</div><div><b>Установите на iPhone.</b> Safari → «Поделиться» → <b>«На экран „Домой“»</b>.<div class="muted" style="margin-top:4px">Это и есть установка — App Store не нужен.</div></div><button class="iconbtn x" data-action="install-dismiss">'+icon('x',15)+'</button></div>':'')
-  +(hasDemo?'<div class="banner demo"><div style="color:var(--warn)">'+icon('shield',22)+'</div><div><b>Это демо-записи для примера.</b> Посмотрите, как всё работает, затем удалите их и добавьте своих учеников.<div style="margin-top:8px"><button class="btn small warn" data-action="demo-clear">'+icon('trash',15)+'Удалить примеры</button></div></div></div>':'')
+  +(hasDemo?'<div class="banner demo"><div style="color:var(--warn)">'+icon('shield',22)+'</div><div><b>Это демо-записи для примера.</b><div style="margin-top:8px"><button class="btn small warn" data-action="demo-clear">'+icon('trash',15)+'Удалить примеры</button></div></div></div>':'')
   +'<div class="card listcard"><div class="item" style="background:var(--surface2)"><span class="main row">'+icon('cal',18)+'<b>Сегодня, '+ruDate(today())+'</b></span>'
   +'<button class="btn small ghost" style="margin:0" data-action="nav-week">Вся неделя</button></div>'
   +(todayItems.length?todayItems.slice(0,6).map(agendaRow).join(''):'<div class="item muted">Сегодня занятий по расписанию нет.</div>')+'</div>'
   +'<div class="top"><h1>Мои ученики</h1><span class="row" style="gap:8px"><button class="btn small ghost" data-action="nav-money">'+icon('chart',15)+'Деньги</button><button class="btn small" data-action="add-student">'+icon('plus',16)+'Ученик</button></span></div>'
   +'<div class="stats">'
-  +'<div class="stat m wide click" style="animation-delay:.01s" data-action="nav-money"><div class="hd">'+icon('wallet',14)+'заработано всего · нажмите для аналитики</div><div class="num" data-count="'+earned+'" data-fmt="money">0 ₽</div>'+spark(sEarn,cssVar('--ex-prof'))+'</div>'
-  +'<div class="stat i" style="animation-delay:.06s"><div class="hd">'+icon('users',14)+'учеников в работе</div><div class="num" data-count="'+act.length+'" data-fmt="int">0</div>'+spark(sProg.map((v,i)=>act.filter(s=>String(s.created||'').slice(0,7)<=ms[i]).length),cssVar('--accent'))+'</div>'
+  +'<div class="stat m wide click" style="animation-delay:.01s" data-action="nav-money"><div class="hd">'+icon('wallet',14)+'получено всего · нажмите для аналитики</div><div class="num" data-count="'+earned+'" data-fmt="money">0 ₽</div>'+spark(sEarn,cssVar('--ex-prof'))+'</div>'
+  +'<div class="stat i" style="animation-delay:.06s"><div class="hd">'+icon('users',14)+'учеников в работе</div><div class="num" data-count="'+act.length+'" data-fmt="int">0</div>'+spark(ms.map(m=>act.filter(s=>String(s.created||'').slice(0,7)<=m).length),cssVar('--accent'))+'</div>'
   +'<div class="stat t" style="animation-delay:.1s"><div class="hd">'+icon('cal',14)+'занятий в месяце</div><div class="num" data-count="'+lessonsMonth+'" data-fmt="int">0</div>'+spark(sLess,cssVar('--teal'))+'</div>'
   +'<div class="stat a click" style="animation-delay:.14s" data-action="nav-debts"><div class="hd">'+icon('wallet',14)+'общий долг · нажмите</div><div class="num" data-count="'+debt+'" data-fmt="money">0 ₽</div>'+spark(sDebt,cssVar('--warn'))+'</div>'
   +'<div class="stat g" style="animation-delay:.18s"><div class="hd">'+icon('trend',14)+'средний прогресс</div><div class="num" data-count="'+avg+'" data-fmt="pct">0%</div>'+spark(sProg,cssVar('--good'))+'</div>'
   +'</div>'
   +chart
   +'<div class="toolbar"><div class="search">'+icon('search',16)+'<input id="q" value="'+esc(UI.q)+'" placeholder="Поиск: ФИО или телефон…"></div>'
-  +'<select data-action="sort" aria-label="Сортировка">'+[['name','А–Я'],['grade','По классу'],['progress','По прогрессу'],['debt','По долгу'],['earned','По заработку'],['manual','Мой порядок']].map(o=>'<option value="'+o[0]+'"'+(UI.sort===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'
+  +'<select data-action="sort" aria-label="Сортировка">'+[['name','А–Я'],['grade','По классу'],['progress','По прогрессу'],['debt','По долгу'],['earned','По внесённому'],['manual','Мой порядок']].map(o=>'<option value="'+o[0]+'"'+(UI.sort===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'
   +'<button class="btn small ghost" data-action="bulk-toggle">'+icon(UI.bulk?'x':'grid',15)+(UI.bulk?'Отмена':'Выбрать')+'</button></div>'
   +'<div class="chips">'+schips+'</div><div class="chips">'+chips+'</div><div class="views">'+views+'</div>'
   +(UI.bulk?'<div class="bulkbar"><span class="n" id="bulkcount">Выбрано: '+UI.sel.size+'</span><span class="grow"></span><button class="btn small danger" data-action="bulk-delete">'+icon('trash',15)+'Удалить</button></div>':'')
@@ -843,7 +912,7 @@ function renderList(){
     +'<span class="right">'+(st!=='active'?'<span class="badge '+(st==='pause'?'pause':'done')+'"><i></i>'+STATUS_LABEL[st]+'</span>':'')
     +'<span class="badge'+(s.exam?'':' grade')+'"><i></i>'+(s.exam?esc(s.exam):s.grade+' кл.')+'</span>'
     +(lpw>0?'<span class="badge sch"><i></i>'+lpw+' зан/нед</span>':'')
-    +(l.debt>0?'<span class="debtchip">'+icon('wallet',12)+money(l.debt)+'</span>':'')+moves+'</span></div>';
+    +balChip(s)+moves+'</span></div>';
   }).join(''):'<div class="card empty"><div class="big">'+icon('users',44)+'</div><b>Никого не найдено.</b><div class="muted" style="margin:6px 0 12px">Измените поиск, фильтр или статус, либо добавьте ученика.</div><button class="btn small" data-action="add-student">'+icon('plus',15)+'Добавить ученика</button></div>';
   const bc=$('#bulkcount');if(bc)bc.textContent='Выбрано: '+UI.sel.size;
 }
@@ -909,7 +978,7 @@ function vLessons(){
   const l=lStats(s);
   const rows=(s.lessons||[]).map((x,i)=>'<div class="item"><span class="main" data-action="lesson-edit" data-id="'+s.id+'" data-i="'+i+'">'
     +'<span class="row" style="flex-wrap:wrap;gap:6px"><b class="num">'+ruDate(x.date)+'</b>'+(x.time?'<span class="muted">'+esc(x.time)+'</span>':'')
-    +statusChip(x)+'<span class="grow"></span><span class="'+((x.status||'held')==='held'?(x.paid?'ok':'warnc'):'muted')+'">'+money(x.amount)+'</span></span>'
+    +statusChip(x)+'<span class="grow"></span><span class="muted">'+money(x.amount)+'</span></span>'
     +(x.topic?'<div>'+esc(x.topic)+'</div>':'')
     +(x.homework?'<div class="muted">ДЗ: '+esc(x.homework)+'</div>':'')
     +((x.status||'held')==='plan'?'<div class="muted">Отметь: ✓ было · ⊘ не было (с причиной)</div>':'')
@@ -920,10 +989,9 @@ function vLessons(){
     +'<span class="del" data-action="lesson-del" data-id="'+s.id+'" data-i="'+i+'">'+icon('trash',16)+'</span>'
     +'</span></div>').join('');
   return '<div class="top"><h1 class="row">'+icon('cal',22)+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
-  +'<div class="card"><b>Проведено: '+l.held+' ('+l.hours+' ч)</b><div class="muted">в плане впереди: '+l.plan+' · отмен: '+l.missed+'</div>'
-  +'<div class="row" style="margin-top:6px;gap:16px;flex-wrap:wrap"><span>Заработано: <span class="ok">'+money(l.earned)+'</span></span><span>Долг: <span class="'+(l.debt>0?'warnc':'ok')+'">'+money(l.debt)+'</span></span></div></div>'
+  +'<div class="card"><b>Проведено: '+l.held+' ('+l.hours+' ч) на '+money(l.cost)+'</b><div class="muted">в плане впереди: '+l.plan+' · отмен: '+l.missed+' · '+balChip(s)+'</div></div>'
   +'<button class="btn block" data-action="lesson-add" data-id="'+s.id+'">'+icon('plus',16)+'Добавить занятие</button>'
-  +'<div class="muted" style="margin:4px 2px">План по расписанию подставляется сам. ✓ — было, ⊘ — не было с причиной, касание строки — изменить, корзина — удалить.</div>'
+  +'<div class="muted" style="margin:4px 2px">План по расписанию подставлен сам (включая прошедшие даты — отметь их). ✓ — было, ⊘ — не было с причиной, касание строки — изменить, корзина — удалить.</div>'
   +'<div class="card listcard">'+(rows||'<div class="item muted">Занятий пока нет — задай расписание в анкете или добавь вручную.</div>')+'</div>';
 }
 function vData(){
@@ -948,13 +1016,14 @@ function renderOverlays(){
   const L=$('#layers');let h='';
   document.body.classList.toggle('lock',!!(UI.drawer||UI.modal||UI.confirm));
   if(UI.drawer){const s=getS(UI.drawer);
-    if(s){const t=tStats(s),l=lStats(s),k=EXKEY[s.exam],a=analysis(s),st=s.status||'active';
+    if(s){const t=tStats(s),l=lStats(s),k=EXKEY[s.exam],a=analysis(s),st=s.status||'active',b=balance(s);
       let info='';
       if(s.phone)info+='<div class="inforow">'+icon('phone',16)+'<span>Ученик: <a href="tel:'+esc(s.phone)+'">'+esc(s.phone)+'</a></span></div>';
       if(s.parent_phone)info+='<div class="inforow">'+icon('users',16)+'<span>Родитель: <a href="tel:'+esc(s.parent_phone)+'">'+esc(s.parent_phone)+'</a></span></div>';
       if(s.rate)info+='<div class="inforow">'+icon('wallet',16)+'<span>Ставка: <b>'+money(s.rate)+'</b> / час (1 занятие = 1 час)</span></div>';
       if((s.schedule||[]).length)info+='<div class="inforow">'+icon('clock',16)+'<span>'+ (s.schedule||[]).map(sl=>'<span class="badge sch"><i></i>'+esc(sl.day)+' '+esc(sl.from)+'–'+esc(sl.to)+'</span>').join(' ') +' <b>'+a.lpw+' зан/нед</b></span></div>';
       info+='<div class="inforow">'+icon('target',16)+'<span>Начало: <b>'+(ruDate(s.startDate)||'—')+'</b> · '+targetLabel(s)+': <b>'+ruDate(a.target)+'</b>'+(a.manual?'':' <span class="muted">(31 мая)</span>')+(a.daysLeft!=null?' · '+a.daysLeft+' дн.':'')+'</span></div>';
+      info+='<div class="inforow">'+icon('wallet',16)+'<span>Внесено: <b>'+money(paidIn(s))+'</b> · проведено на <b>'+money(l.cost)+'</b> · '+(b<0?'<span class="warnc">долг '+money(-b)+'</span>':b>0?'<span class="ok">переплата '+money(b)+'</span>':'<span class="muted">расчётно</span>')+'</span></div>';
       if(st!=='active')info+='<div class="inforow">'+icon('pause',16)+'<span>Статус: <b>'+STATUS_LABEL[st]+'</b></span></div>';
       if(s.goal)info+='<div class="inforow">'+icon('target',16)+'<span>'+esc(s.goal)+'</span></div>';
       if(s.notes)info+='<div class="inforow">'+icon('note',16)+'<span class="notes">'+esc(s.notes)+'</span></div>';
@@ -963,8 +1032,8 @@ function renderOverlays(){
       +'<h1 style="font-size:24px">'+esc(s.fio)+'</h1>'
       +'<div class="card row"><span style="position:relative;width:96px;height:96px;flex:none">'+ring(t.p,96)
       +'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:21px" class="num">'+t.p+'%</span></span>'
-      +'<span class="grow"><b>Темы: '+t.d+' из '+t.t+'</b><div class="muted">проведено '+l.hours+' ч · заработано <span class="ok">'+money(l.earned)+'</span></div>'
-      +'<div class="muted" style="margin-top:4px">Долг: <span class="'+(l.debt>0?'warnc':'ok')+'">'+money(l.debt)+'</span></div></span></div>'
+      +'<span class="grow"><b>Темы: '+t.d+' из '+t.t+'</b><div class="muted">проведено '+l.hours+' ч · внесено <span class="ok">'+money(paidIn(s))+'</span></div>'
+      +'<div class="muted" style="margin-top:4px">'+balChip(s)+'</div></span></div>'
       +(info?'<div class="card">'+info+'</div>':'')
       +'<button class="btn block" data-action="report" data-id="'+s.id+'">'+icon('send',16)+'Отчёт родителю за месяц</button>'
       +'<button class="btn block" data-action="analysis" data-id="'+s.id+'">'+icon('chart',16)+'Анализ успеваемости</button>'
@@ -979,7 +1048,7 @@ function renderOverlays(){
       +'</aside>';
     } else UI.drawer=null;
   }
-  if(UI.modal){h+='<div class="scrim" data-action="form-cancel"></div><div class="modalwrap"><div class="modal" role="dialog" aria-modal="true">'+(UI.modal.type==='student'?mStudent():UI.modal.type==='report'?mReport():mLesson())+'</div></div>'}
+  if(UI.modal){h+='<div class="scrim" data-action="form-cancel"></div><div class="modalwrap"><div class="modal" role="dialog" aria-modal="true">'+(UI.modal.type==='student'?mStudent():UI.modal.type==='report'?mReport():UI.modal.type==='payment'?mPayment():mLesson())+'</div></div>'}
   if(UI.confirm){h+='<div class="scrim" data-action="confirm-no"></div><div class="modalwrap"><div class="confirm"><b>'+esc(UI.confirm.msg)+'</b><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn small ghost" data-action="confirm-no">Отмена</button><button class="btn small danger" data-action="confirm-yes">Подтвердить</button></div></div></div>'}
   if(UI.toast){h+='<div class="toast"><span>'+esc(UI.toast.msg)+'</span>'+(UI.toast.undoable?'<button data-action="toast-undo">'+icon('undo',15)+'Вернуть</button>':'')+'<span class="tx" data-action="toast-close">'+icon('x',14)+'</span></div>'}
   L.innerHTML=h;
@@ -998,15 +1067,27 @@ function mReport(){
   +(ph?'<a class="btn block ghost" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(txt)+'">'+icon('send',16)+'Текст отчёта в WhatsApp</a>':'')
   +'<div class="muted" style="margin-top:6px">Картинку можно отправить куда угодно: WhatsApp, Telegram, почта, AirDrop.</div>';
 }
+function mPayment(){
+  const ed=UI.modal.pid?(DB.payments||[]).find(p=>p.id===UI.modal.pid):null;
+  const p=ed||{date:today(),amount:'',students:[],note:''};
+  return '<div class="top"><h2 style="margin:0" class="row">'+icon('wallet',18)+(ed?'Платёж':'Новый платёж')+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
+  +'<form id="paymentForm" data-pid="'+(ed?ed.id:'')+'"><div class="err" id="pfErr"></div>'
+  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Дата</label><input class="field" name="date" type="date" value="'+esc(p.date)+'"></div>'
+  +'<div class="grow"><label>Сумма, ₽</label><input class="field" name="amount" inputmode="decimal" value="'+esc(numText(p.amount))+'" placeholder="3000"></div></div>'
+  +'<label>Ученики (если оплата за двоих — отметь обоих)</label>'
+  +'<div style="display:flex;flex-direction:column;gap:6px;margin:4px 0 8px">'+DB.students.map(s=>'<label class="chk" style="margin:0"><input type="checkbox" name="stu" value="'+s.id+'"'+((p.students||[]).indexOf(s.id)>=0?' checked':'')+'> '+esc(s.fio)+' <span class="muted">('+STATUS_LABEL[s.status||'active']+')</span></label>').join('')+'</div>'
+  +'<label>Пометка (например, переплата)</label><input class="field" name="note" value="'+esc(p.note)+'" placeholder="переплата 2000">'
+  +'<button class="btn block" type="submit">'+icon('save',16)+'Сохранить платёж</button></form>';
+}
 function mStudent(){
   const ed=UI.modal.id?getS(UI.modal.id):null;
   const s=ed||{fio:'',grade:'',exam:'',phone:'',parent_phone:'',rate:'',status:'active',schedule:[],startDate:'',examDate:'',defLessons:'',goal:'',notes:''};
   const slots=(s.schedule||[]);
   return '<div class="top"><h2 style="margin:0" class="row">'+icon(ed?'edit':'plus',18)+(ed?'Анкета ученика':'Новый ученик')+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
   +'<form id="studentForm" data-id="'+(ed?ed.id:'')+'"><div class="err" id="sfErr"></div>'
-  +'<label>ФИО *</label><input class="field" name="fio" value="'+esc(s.fio)+'" placeholder="Иванов Иван Иванович">'
+  +'<label>ФИО *</label><input class="field" name="fio" value="'+esc(s.fio)+'" placeholder="Имя или ФИО">'
   +'<label>Класс * (1–11)</label><input class="field" name="grade" value="'+esc(s.grade)+'" type="number" min="1" max="11" inputmode="numeric">'
-  +'<div class="row" style="gap:10px"><div class="grow"><label>Экзамен</label><select class="field" name="exam">'+EXAMS.map(e=>'<option value="'+esc(e)+'"'+(s.exam===e?' selected':'')+'>'+(e?esc(e):'Нет экзамена')+'</option>').join('')+'</select></div>'
+  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Экзамен</label><select class="field" name="exam">'+EXAMS.map(e=>'<option value="'+esc(e)+'"'+(s.exam===e?' selected':'')+'>'+(e?esc(e):'Нет экзамена')+'</option>').join('')+'</select></div>'
   +'<div class="grow"><label>Статус</label><select class="field" name="status">'+STATUSES.map(v=>'<option value="'+v+'"'+((s.status||'active')===v?' selected':'')+'>'+STATUS_LABEL[v]+'</option>').join('')+'</select></div></div>'
   +'<label>Телефон ученика</label><input class="field" name="phone" type="tel" value="'+esc(s.phone)+'" placeholder="+7 …">'
   +'<label>Телефон родителя</label><input class="field" name="parent_phone" type="tel" value="'+esc(s.parent_phone)+'" placeholder="+7 …">'
@@ -1014,7 +1095,7 @@ function mStudent(){
   +'<label>Расписание: день и время (1 час = 1 занятие)</label>'
   +'<div id="schBox">'+(slots.length?slots.map(schRowHTML).join(''):schRowHTML(null))+'</div>'
   +'<button type="button" class="btn small ghost" data-action="sch-add">'+icon('plus',14)+'Добавить слот</button>'
-  +'<div class="row" style="gap:10px;flex-wrap:wrap"><div class="grow"><label>Дата начала занятий</label><input class="field" name="startDate" type="date" value="'+esc(s.startDate||'')+'"></div>'
+  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Дата начала занятий</label><input class="field" name="startDate" type="date" value="'+esc(s.startDate||'')+'"></div>'
   +'<div class="grow"><label>Дата экзамена / окончания</label><input class="field" name="examDate" type="date" value="'+esc(s.examDate||'')+'"></div></div>'
   +'<div class="muted" style="margin:-4px 0 8px">Нужна только если выбран экзамен или хочешь свою дату. Без экзамена и без даты расчёт идёт до конца учебного года — 31 мая.</div>'
   +'<label>Занятий на тему по умолчанию</label><input class="field" name="defLessons" inputmode="decimal" value="'+esc(numText(s.defLessons))+'" placeholder="'+(DEF_LESSONS[s.exam]||2)+' (ОГЭ 2 / база 4 / профиль 5)">'
@@ -1026,13 +1107,13 @@ function mStudent(){
 function mLesson(){
   const s=getS(UI.modal.id);if(!s)return'';
   const ed=UI.modal.i!=null;
-  const l=ed?s.lessons[UI.modal.i]:{date:today(),time:'',topic:'',homework:'',duration:1,paid:false,status:'held',reason:''};
+  const l=ed?s.lessons[UI.modal.i]:{date:today(),time:'',topic:'',homework:'',duration:1,status:'held',reason:''};
   const dur=l.duration||1;
   const opts=[0.5,1,1.5,2,2.5,3,4];
   const st=l.status||'held';
   return '<div class="top"><h2 style="margin:0" class="row">'+icon('cal',18)+(ed?'Занятие':'Новое занятие')+' — '+esc(s.fio)+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
   +'<form id="lessonForm" data-id="'+s.id+'" data-i="'+(ed?UI.modal.i:-1)+'">'
-  +'<div class="row" style="gap:10px"><div class="grow"><label>Дата</label><input class="field" name="date" type="date" value="'+esc(l.date)+'"></div>'
+  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Дата</label><input class="field" name="date" type="date" value="'+esc(l.date)+'"></div>'
   +'<div class="grow"><label>Время</label><input class="field" name="time" type="time" value="'+esc(l.time||'')+'"></div></div>'
   +'<label>Отметка</label><select class="field" name="status" id="lfStatus">'
   +[['held','Было (занятие прошло)'],['missed','Не было (отмена)'],['plan','Запланировано']].map(o=>'<option value="'+o[0]+'"'+(st===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')
@@ -1040,11 +1121,10 @@ function mLesson(){
   +'<div id="reasonWrap" style="display:'+(st==='missed'?'':'none')+'"><label>Причина отмены</label><select class="field" name="reason">'
   +CANCEL_REASONS.map(r=>'<option'+(r===l.reason?' selected':'')+'>'+esc(r)+'</option>').join('')
   +'</select></div>'
-  +'<div class="row" style="gap:10px"><div class="grow"><label>Длительность, ч</label><select class="field" name="duration">'+opts.map(o=>'<option value="'+o+'"'+(o===dur?' selected':'')+'>'+String(o).replace('.',',')+' ч</option>').join('')+'</select></div>'
+  +'<div class="row frm" style="gap:10px"><div class="grow"><label>Длительность, ч</label><select class="field" name="duration">'+opts.map(o=>'<option value="'+o+'"'+(o===dur?' selected':'')+'>'+String(o).replace('.',',')+' ч</option>').join('')+'</select></div>'
   +'<div class="grow"><label>Стоимость</label><div class="field" id="lcost" style="background:transparent;border-style:dashed">'+money((s.rate||0)*dur)+'</div></div></div>'
   +'<label>Тема занятия</label><input class="field" name="topic" value="'+esc(l.topic)+'" placeholder="Что прошли">'
   +'<label>Домашнее задание</label><input class="field" name="homework" value="'+esc(l.homework)+'" placeholder="Номера, параграф…">'
-  +'<label class="chk"><input type="checkbox" name="paid"'+(l.paid?' checked':'')+'> Оплачено</label>'
   +'<button class="btn block" type="submit">'+icon('save',16)+'Сохранить занятие</button></form>';
 }
 function icsEscape(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
@@ -1067,7 +1147,7 @@ function buildICS(){
   return L.join('\r\n');
 }
 function doAction(a,ds){
-  ds=ds||{};const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null,j=ds.j!=null&&ds.j!==''?+ds.j:null;
+  ds=ds||{};const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null,j=ds.j!=null&&ds.j!==''?+ds.j:null,pid=ds.pid||null;
   switch(a){
     case 'nav-home':UI.view='home';UI.drawer=null;renderAll();break;
     case 'nav-week':UI.view='week';UI.drawer=null;renderAll();break;
@@ -1108,9 +1188,13 @@ function doAction(a,ds){
     case 'st-done':{const s=getS(id);if(s){s.status='done';save();renderAll();toast('Ученик завершил занятия (в архиве)')}break}
     case 'st-active':{const s=getS(id);if(s){s.status='active';ensurePlan(s);save();renderAll();toast('Ученик снова в работе')}break}
     case 'drawer-delete':{const s=getS(id);UI.confirm={msg:'Удалить ученика «'+(s?s.fio:'')+'» и все его данные безвозвратно?',a:'student-delete',ds:{id}};renderOverlays();break}
-    case 'student-delete':snapshot();DB.students=DB.students.filter(s=>s.id!==id);syncOrder();save();UI.drawer=null;renderAll();toast('Ученик удалён',true);break;
+    case 'student-delete':snapshot();DB.students=DB.students.filter(s=>s.id!==id);DB.payments=(DB.payments||[]).filter(p=>(p.students||[]).indexOf(id)<0);syncOrder();save();UI.drawer=null;renderAll();toast('Ученик удалён',true);break;
     case 'add-student':UI.modal={type:'student'};renderOverlays();break;
     case 'form-cancel':UI.modal=null;renderOverlays();break;
+    case 'payment-add':UI.modal={type:'payment'};renderOverlays();break;
+    case 'payment-edit':UI.modal={type:'payment',pid};renderOverlays();break;
+    case 'payment-del':{const p=(DB.payments||[]).find(x=>x.id===pid);if(p){UI.confirm={msg:'Удалить платёж '+money(p.amount)+' от '+ruDate(p.date)+' ('+namesOf(p)+')?',a:'payment-del-yes',ds:{pid}};renderOverlays()}break}
+    case 'payment-del-yes':snapshot();DB.payments=(DB.payments||[]).filter(x=>x.id!==pid);save();renderAll();toast('Платёж удалён',true);break;
     case 'topic-toggle':{const s=getS(id);if(s&&s.topics[i]){const t=s.topics[i];
       if(t.subs&&t.subs.length){const nd=!t.done;t.subs.forEach(y=>{y.done=nd;y.date=nd?today():''});t.done=nd;t.date=nd?today():''}
       else{t.done=!t.done;t.date=t.done?today():''}
@@ -1139,8 +1223,8 @@ function doAction(a,ds){
     case 'import-yes':if(pendingImport){snapshot();DB=pendingImport;migrateAll();syncOrder();save();renderAll();toast('Данные импортированы')}break;
     case 'restore':UI.confirm={msg:'Восстановить копию от '+ruDate(String(ds.key).slice(LSB.length))+'? Текущие данные будут заменены.',a:'restore-yes',ds:{key:ds.key}};renderOverlays();break;
     case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();syncOrder();save();renderAll();toast('Копия восстановлена')}catch(e){toast('Копия повреждена')}break;
-    case 'wipe':UI.confirm={msg:'Очистить ВСЕ данные (ученики, темы, занятия)?',a:'wipe-yes',ds:{}};renderOverlays();break;
-    case 'wipe-yes':snapshot();DB={order:[],students:[]};save();renderAll();toast('Все данные очищены',true);break;
+    case 'wipe':UI.confirm={msg:'Очистить ВСЕ данные (ученики, темы, занятия, платежи)?',a:'wipe-yes',ds:{}};renderOverlays();break;
+    case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[]};save();renderAll();toast('Все данные очищены',true);break;
     case 'toast-undo':clearTimeout(toastTimer);undo();break;
     case 'toast-close':clearTimeout(toastTimer);UI.toast=null;renderOverlays();break;
     case 'confirm-yes':{const c=UI.confirm;UI.confirm=null;doAction(c.a,c.ds);break}
@@ -1180,6 +1264,7 @@ document.addEventListener('submit',e=>{
   if(f.id==='studentForm')saveStudent(f);
   else if(f.id==='lessonForm')saveLesson(f);
   else if(f.id==='topicForm')addTopic(f);
+  else if(f.id==='paymentForm')savePayment(f);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(UI.confirm)doAction('confirm-no');else if(UI.modal)doAction('form-cancel');else if(UI.drawer)doAction('drawer-close')}
@@ -1221,6 +1306,18 @@ function endDrag(){
 }
 document.addEventListener('pointerup',endDrag);
 document.addEventListener('pointercancel',endDrag);
+function savePayment(f){
+  const err=$('#pfErr');
+  const ids=[].slice.call(f.querySelectorAll('input[name=stu]:checked')).map(x=>x.value);
+  const amount=parseNum(f.elements.amount.value);
+  if(!ids.length){err.textContent='Отметь хотя бы одного ученика';return}
+  if(amount<=0){err.textContent='Сумма должна быть больше нуля';return}
+  const vals={date:String(f.elements.date.value)||today(),amount,students:ids,note:String(f.elements.note.value||'').trim()};
+  const pid=f.dataset.pid;
+  if(pid){const p=(DB.payments||[]).find(x=>x.id===pid);if(p)Object.assign(p,vals);toast('Платёж изменён')}
+  else{DB.payments.push(Object.assign({id:uid()},vals));toast('Платёж добавлен')}
+  save();UI.modal=null;renderAll();
+}
 function saveStudent(f){
   const fd=new FormData(f),err=$('#sfErr');
   const fio=String(fd.get('fio')||'').trim(),g=parseInt(fd.get('grade'),10);
@@ -1236,12 +1333,10 @@ function saveStudent(f){
     defLessons:parseNum(fd.get('defLessons'))||'',goal:String(fd.get('goal')||'').trim(),notes:String(fd.get('notes')||'').trim()};
   const id=f.dataset.id;
   if(id){const s=getS(id);if(s){const oldRate=s.rate;Object.assign(s,vals);
-    (s.lessons||[]).forEach(l=>{
-      if(oldRate!==s.rate&&l.status==='plan')l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100;
-    });
+    if(oldRate!==s.rate)(s.lessons||[]).forEach(l=>{if(l.status==='plan')l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100});
     ensurePlan(s);save();UI.modal=null;renderAll();toast('Анкета сохранена')}}
   else{
-    const s=Object.assign({id:uid(),created:today(),topics:[],lessons:[]},vals);
+    const s=Object.assign({id:uid(),created:today(),demo:false,topics:[],lessons:[]},vals);
     if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(e=>tplEntry(e,defLessons(s)));
     DB.students.push(s);DB.order.push(s.id);ensurePlan(s);save();UI.modal=null;UI.drawer=s.id;renderAll();toast('Ученик добавлен');
   }
@@ -1254,7 +1349,7 @@ function saveLesson(f){
   const vals={date:d,time:String(fd.get('time')||''),duration:dur,
     amount:Math.round((s.rate||0)*dur*100)/100,status:status,
     reason:status==='missed'?String(fd.get('reason')||CANCEL_REASONS[0]):'',
-    topic:String(fd.get('topic')||'').trim(),homework:String(fd.get('homework')||'').trim(),paid:fd.get('paid')==='on'};
+    topic:String(fd.get('topic')||'').trim(),homework:String(fd.get('homework')||'').trim()};
   const i=+f.dataset.i;
   if(i>=0&&s.lessons[i])Object.assign(s.lessons[i],vals);
   else s.lessons.push(Object.assign({id:uid(),planned:false},vals));
@@ -1274,11 +1369,11 @@ function dl(name,text,mime){
 }
 function exportCSV(){
   const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const head=['ФИО','Класс','Экзамен','Статус','Телефон','Телефон родителя','Ставка ₽/час','Занятий в неделю','Проведено, ч','Проведено занятий','Отменено','В плане','Заработано, ₽','Долг, ₽','Пройдено тем','Всего тем','Прогресс, %','Нужно занятий','Начало','Целевая дата','Заметки'];
+  const head=['ФИО','Класс','Экзамен','Статус','Телефон','Телефон родителя','Ставка ₽/час','Занятий в неделю','Проведено, ч','Проведено занятий','Отменено','В плане','Внесено, ₽','Стоимость проведённого, ₽','Баланс, ₽','Пройдено тем','Всего тем','Прогресс, %','Нужно занятий','Начало','Целевая дата','Заметки'];
   const lines=[head.map(cell).join(';')];
   DB.students.slice().sort((a,b)=>String(a.fio).localeCompare(String(b.fio),'ru')).forEach(s=>{
-    const t=tStats(s),l=lStats(s),nd=neededStats(s);
-    lines.push([s.fio,s.grade,s.exam,STATUS_LABEL[s.status||'active'],s.phone,s.parent_phone,s.rate,lessonsPerWeek(s),l.hours,l.held,l.missed,l.plan,l.earned,l.debt,t.d,t.t,t.p,nd.total,s.startDate,targetDate(s),s.notes].map(cell).join(';'))});
+    const t=tStats(s),l=lStats(s),nd=neededStats(s),b=balance(s);
+    lines.push([s.fio,s.grade,s.exam,STATUS_LABEL[s.status||'active'],s.phone,s.parent_phone,s.rate,lessonsPerWeek(s),l.hours,l.held,l.missed,l.plan,paidIn(s),l.cost,b,t.d,t.t,t.p,nd.total,s.startDate,targetDate(s),s.notes].map(cell).join(';'))});
   dl('tutor_export.csv','\ufeff'+lines.join('\r\n'),'text/csv');
 }
 function importJSON(inp){
