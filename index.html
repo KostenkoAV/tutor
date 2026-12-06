@@ -142,6 +142,7 @@ select,input,textarea{font:15px -apple-system,system-ui,sans-serif;color:var(--t
   display:grid;place-items:center;cursor:pointer;color:var(--muted);transition:.15s;flex:none}
 .iconbtn:hover{color:var(--accent);border-color:var(--accent-b)}
 .iconbtn:active{transform:scale(.92)}
+.chev{width:30px;height:30px}
 .ex-oge{--ex:var(--ex-oge);--ex-a:var(--ex-oge-a);--ex-b:var(--ex-oge-b)}
 .ex-base{--ex:var(--ex-base);--ex-a:var(--ex-base-a);--ex-b:var(--ex-base-b)}
 .ex-prof{--ex:var(--ex-prof);--ex-a:var(--ex-prof-a);--ex-b:var(--ex-prof-b)}
@@ -178,10 +179,12 @@ body.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .item{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
 .item .main{flex:1;min-width:0;cursor:pointer}
-.item .check{flex:none;display:grid;place-items:center}
+.item .check{flex:none;display:grid;place-items:center;cursor:pointer}
 .item .check.done{color:var(--good)} .item .check.todo{color:var(--muted)}
 .item .del{color:var(--bad);padding:6px 8px;cursor:pointer;flex:none;border-radius:8px;display:grid;place-items:center}
 .item .del:hover{background:rgba(255,84,112,.12)}
+.subrow{padding-left:32px;background:rgba(255,255,255,.025)}
+html[data-theme=light] .subrow{background:rgba(18,20,42,.03)}
 .listcard{padding:0;overflow:hidden}
 .ok{color:var(--good);font-weight:800}.bad{color:var(--bad);font-weight:800}.warnc{color:var(--warn);font-weight:800}
 .notes{white-space:pre-wrap}
@@ -220,6 +223,7 @@ body[data-density=compact] .card{padding:9px 11px;margin:7px 0}
 body[data-density=compact] .scard .name{font-size:14.5px}
 body[data-density=compact] .avatar{width:38px;height:38px;border-radius:11px;font-size:13px}
 body[data-density=compact] .item{padding:8px 11px}
+body[data-density=compact] .subrow{padding-left:24px}
 body[data-density=compact] .stat{padding:9px 11px}
 body[data-density=compact] .stat .num{font-size:22px}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -254,13 +258,14 @@ body[data-density=compact] .stat .num{font-size:22px}
 const LS='tutor.db.v2',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1';
 const EXAMS=['','ОГЭ','ЕГЭ база','ЕГЭ профиль'];
 const EXKEY={'ОГЭ':'oge','ЕГЭ база':'base','ЕГЭ профиль':'prof','':'none'};
+const OGE_APPL={subs:['Путешествия','Квартиры','Садовые участки','Связь','Шины','Печки']};
 const TPL={
 'ОГЭ':[
-'Задание 1. Прикладные задачи (путешествия, квартиры, садовые участки, связь, шины, печки)',
-'Задание 2. Прикладные задачи (путешествия, квартиры, садовые участки, связь, шины, печки)',
-'Задание 3. Прикладные задачи (путешествия, квартиры, садовые участки, связь, шины, печки)',
-'Задание 4. Прикладные задачи (путешествия, квартиры, садовые участки, связь, шины, печки)',
-'Задание 5. Прикладные задачи (путешествия, квартиры, садовые участки, связь, шины, печки)',
+Object.assign({n:'Задание 1. Прикладные задачи'},OGE_APPL),
+Object.assign({n:'Задание 2. Прикладные задачи'},OGE_APPL),
+Object.assign({n:'Задание 3. Прикладные задачи'},OGE_APPL),
+Object.assign({n:'Задание 4. Прикладные задачи'},OGE_APPL),
+Object.assign({n:'Задание 5. Прикладные задачи'},OGE_APPL),
 'Задание 6. Числа и вычисления',
 'Задание 7. Числовые неравенства, координатная прямая',
 'Задание 8. Числа, вычисления и алгебраические выражения',
@@ -361,12 +366,26 @@ const money=x=>String(Math.round(Number(x)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,
 const parseNum=t=>{const n=parseFloat(String(t||'').trim().replace(',','.').replace(/\s/g,''));return isNaN(n)?0:n};
 const numText=x=>{x=Number(x)||0;return x===0?'':String(x)};
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2);
-const tStats=s=>{const t=s.topics||[];const d=t.filter(x=>x.done).length;return{d,t:t.length,p:t.length?Math.round(100*d/t.length):0}};
+function tStats(s){let d=0,t=0;(s.topics||[]).forEach(x=>{
+  if(x.subs&&x.subs.length){t+=x.subs.length;d+=x.subs.filter(y=>y.done).length}
+  else{t+=1;if(x.done)d+=1}});
+  return{d,t,p:t?Math.round(100*d/t):0}}
 const lStats=s=>{let paid=0,debt=0;(s.lessons||[]).forEach(x=>{const a=Number(x.amount)||0;x.paid?paid+=a:debt+=a});return{n:(s.lessons||[]).length,paid,debt}};
 const initials=f=>String(f||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
 const hx=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]};
 const rgba=(h,a)=>{const c=hx(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'};
 const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function tplEntry(e){
+  if(typeof e==='string')return{name:e,done:false,date:''};
+  return{name:e.n,done:false,date:'',subs:e.subs.map(x=>({name:x,done:false,date:''}))};
+}
+function buildTopics(list,doneN){
+  return list.map((e,i)=>{
+    const done=i<doneN,dt=done?off(-30+i*2):'';
+    if(typeof e==='string')return{name:e,done,date:dt};
+    return{name:e.n,done,date:dt,subs:e.subs.map(x=>({name:x,done,date:done?off(-28+i*2):''}))};
+  });
+}
 let S=(()=>{try{const v=JSON.parse(localStorage.getItem(LSU));if(v&&v.theme)return Object.assign({theme:'dark',accent:'#6d5efc',density:'normal',radius:16,glow:55,font:16,motion:true},v)}catch(e){}return{theme:'dark',accent:'#6d5efc',density:'normal',radius:16,glow:55,font:16,motion:true}})();
 function applyUI(){
   const dark=S.theme==='dark',r=document.documentElement.style;
@@ -401,9 +420,9 @@ function applyUI(){
 }
 function saveUI(){try{localStorage.setItem(LSU,JSON.stringify(S))}catch(e){}}
 function mkStudent(fio,grade,exam,rate,phone,pphone,schedule,goal,notes,doneN,lessons){
-  const names=exam?TPL[exam]:['Дроби и проценты','Линейные уравнения','Текстовые задачи','Углы и треугольники','Площади фигур','Координатная прямая','Статистика','Работа с графиками'];
+  const list=exam?TPL[exam]:['Дроби и проценты','Линейные уравнения','Текстовые задачи','Углы и треугольники','Площади фигур','Координатная прямая','Статистика','Работа с графиками'];
   return {id:uid(),demo:true,created:off(-40),fio,grade,exam,phone,parent_phone:pphone,rate,schedule,goal,notes,
-    topics:names.map((n,i)=>({name:n,done:i<doneN,date:i<doneN?off(-30+i*2):''})),
+    topics:buildTopics(list,doneN),
     lessons:lessons.map(L=>({date:off(L[0]),topic:L[1],homework:L[2],amount:rate,paid:L[3]})).sort((a,b)=>b.date.localeCompare(a.date))};
 }
 function seed(){return {order:[],students:[
@@ -416,7 +435,7 @@ function seed(){return {order:[],students:[
 function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.students))return d}catch(e){}return null}
 let DB=loadDB()||seed();
 let VIEWS=(()=>{try{const v=JSON.parse(localStorage.getItem(LSV));return Array.isArray(v)?v:[]}catch(e){return[]}})();
-const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',sort:'name',q:'',bulk:false,sel:new Set()};
+const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',sort:'name',q:'',bulk:false,sel:new Set(),exp:new Set()};
 const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null;
 function syncOrder(){DB.order=(DB.order||[]).filter(id=>DB.students.some(s=>s.id===id));DB.students.forEach(s=>{if(DB.order.indexOf(s.id)<0)DB.order.push(s.id)})}
 syncOrder();
@@ -571,14 +590,26 @@ function ring(p,size){
 function vTopics(){
   const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
   const t=tStats(s);
-  const rows=(s.topics||[]).map((x,i)=>'<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span>'
+  const rows=(s.topics||[]).map((x,i)=>{
+    const hs=x.subs&&x.subs.length;
+    const sd=hs?x.subs.filter(y=>y.done).length:0;
+    const exp=UI.exp.has(s.id+':'+i);
+    let h='<div class="item"><span class="check '+(x.done?'done':'todo')+'" data-action="topic-toggle" data-id="'+s.id+'" data-i="'+i+'">'+icon(x.done?'checkcircle':'circle',22)+'</span>'
     +'<span class="main" data-action="topic-toggle" data-id="'+s.id+'" data-i="'+i+'"><b style="font-weight:'+(x.done?800:500)+'">'+esc(x.name)+'</b>'
-    +(x.done&&x.date?'<div class="muted">пройдено '+ruDate(x.date)+'</div>':'')+'</span>'
-    +'<span class="del" data-action="topic-del" data-id="'+s.id+'" data-i="'+i+'">'+icon('trash',16)+'</span></div>').join('');
+    +(hs?'<div class="muted">подтемы: '+sd+'/'+x.subs.length+(x.done&&x.date?' · пройдено '+ruDate(x.date):'')+'</div>'
+        :(x.done&&x.date?'<div class="muted">пройдено '+ruDate(x.date)+'</div>':''))
+    +'</span>'
+    +(hs?'<button class="iconbtn chev" data-action="topic-exp" data-id="'+s.id+'" data-i="'+i+'" aria-label="Развернуть">'+icon(exp?'up':'down',15)+'</button>':'')
+    +'<span class="del" data-action="topic-del" data-id="'+s.id+'" data-i="'+i+'">'+icon('trash',16)+'</span></div>';
+    if(hs&&exp){h+=x.subs.map((y,j)=>'<div class="item subrow"><span class="check '+(y.done?'done':'todo')+'" data-action="sub-toggle" data-id="'+s.id+'" data-i="'+i+'" data-j="'+j+'">'+icon(y.done?'checkcircle':'circle',19)+'</span>'
+      +'<span class="main" data-action="sub-toggle" data-id="'+s.id+'" data-i="'+i+'" data-j="'+j+'"><span style="font-weight:'+(y.done?700:500)+'">'+esc(y.name)+'</span>'
+      +(y.done&&y.date?' <span class="muted">· '+ruDate(y.date)+'</span>':'')+'</span></div>').join('')}
+    return h;
+  }).join('');
   return '<div class="top"><h1 class="row">'+icon('book',22)+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
   +'<div class="card row"><span style="position:relative;width:88px;height:88px;flex:none">'+ring(t.p,88)
   +'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:19px" class="num">'+t.p+'%</span></span>'
-  +'<span class="grow"><b>Пройдено '+t.d+' из '+t.t+'</b><div class="muted">Касание по теме — отметить. '+icon('trash',13)+' — удалить (можно вернуть).</div>'
+  +'<span class="grow"><b>Пройдено '+t.d+' из '+t.t+'</b><div class="muted">Касание — отметить. Стрелка у заданий 1–5 ОГЭ раскрывает подтемы (шины, печки и т.д.) с отдельными галочками. '+icon('trash',13)+' — удалить (можно вернуть).</div>'
   +(s.exam?'<div style="margin-top:8px"><button class="btn small ghost" data-action="topic-template" data-id="'+s.id+'">'+icon('import',15)+'Шаблон «'+esc(s.exam)+'»</button></div>':'')+'</span></div>'
   +'<form id="topicForm" data-id="'+s.id+'" class="row" style="margin:10px 0"><input class="field grow" name="name" placeholder="Новая тема…" style="margin:0"><button class="btn small green" type="submit">'+icon('plus',15)+'Добавить</button></form>'
   +'<div class="card listcard">'+(rows||'<div class="item muted">Тем пока нет — добавьте вручную или загрузите шаблон.</div>')+'</div>';
@@ -628,7 +659,7 @@ function renderOverlays(){
       +'<h1 style="font-size:24px">'+esc(s.fio)+'</h1>'
       +'<div class="card row"><span style="position:relative;width:96px;height:96px;flex:none">'+ring(t.p,96)
       +'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:21px" class="num">'+t.p+'%</span></span>'
-      +'<span class="grow"><b>Темы: '+t.d+' из '+t.t+'</b><div class="muted">пройдено по программе</div>'
+      +'<span class="grow"><b>Темы: '+t.d+' из '+t.t+'</b><div class="muted">пройдено по программе (с учётом подтем)</div>'
       +'<div class="muted" style="margin-top:6px">Занятий: <b>'+l.n+'</b> · Оплачено: <span class="ok">'+money(l.paid)+'</span><br>Долг: <span class="'+(l.debt>0?'warnc':'ok')+'">'+money(l.debt)+'</span></div></span></div>'
       +(info?'<div class="card">'+info+'</div>':'')
       +'<button class="btn block" data-action="drawer-topics" data-id="'+s.id+'">'+icon('book',16)+'Пройденные темы</button>'
@@ -675,7 +706,7 @@ function mLesson(){
   +'<button class="btn block" type="submit">'+icon('save',16)+'Сохранить занятие</button></form>';
 }
 function doAction(a,ds){
-  ds=ds||{};const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null;
+  ds=ds||{};const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null,j=ds.j!=null&&ds.j!==''?+ds.j:null;
   switch(a){
     case 'nav-home':UI.view='home';UI.drawer=null;renderAll();break;
     case 'nav-ui':UI.view='ui';UI.drawer=null;renderAll();break;
@@ -700,13 +731,23 @@ function doAction(a,ds){
     case 'student-delete':snapshot();DB.students=DB.students.filter(s=>s.id!==id);syncOrder();save();UI.drawer=null;renderAll();toast('Ученик удалён',true);break;
     case 'add-student':UI.modal={type:'student'};renderOverlays();break;
     case 'form-cancel':UI.modal=null;renderOverlays();break;
-    case 'topic-toggle':{const s=getS(id);if(s&&s.topics[i]){const t=s.topics[i];t.done=!t.done;t.date=t.done?today():'';save();renderAll()}break}
+    case 'topic-toggle':{const s=getS(id);if(s&&s.topics[i]){const t=s.topics[i];
+      if(t.subs&&t.subs.length){const nd=!t.done;t.subs.forEach(y=>{y.done=nd;y.date=nd?today():''});t.done=nd;t.date=nd?today():''}
+      else{t.done=!t.done;t.date=t.done?today():''}
+      save();renderAll()}break}
+    case 'sub-toggle':{const s=getS(id);if(s&&s.topics[i]&&s.topics[i].subs&&s.topics[i].subs[j]){const y=s.topics[i].subs[j];
+      y.done=!y.done;y.date=y.done?today():'';
+      const p=s.topics[i];const all=p.subs.every(z=>z.done);p.done=all;p.date=all?today():'';
+      save();renderAll()}break}
+    case 'topic-exp':{const k=id+':'+i;UI.exp.has(k)?UI.exp.delete(k):UI.exp.add(k);renderAll();break}
     case 'topic-del':{const s=getS(id);if(s){snapshot();s.topics.splice(i,1);save();renderAll();toast('Тема удалена',true)}break}
-    case 'topic-template':{const s=getS(id);if(s&&TPL[s.exam]){const ex=new Set(s.topics.map(x=>x.name.trim().toLowerCase()));let n=0;TPL[s.exam].forEach(t=>{if(!ex.has(t.trim().toLowerCase())){s.topics.push({name:t,done:false,date:''});n++}});save();renderAll();toast(n?'Добавлено тем: '+n:'Все темы шаблона уже есть')}break}
+    case 'topic-template':{const s=getS(id);if(s&&TPL[s.exam]){const ex=new Set(s.topics.map(x=>x.name.trim().toLowerCase()));let n=0;
+      TPL[s.exam].forEach(e=>{const t=tplEntry(e);if(!ex.has(t.name.trim().toLowerCase())){s.topics.push(t);n++}});
+      save();renderAll();toast(n?'Добавлено тем: '+n:'Все темы шаблона уже есть')}break}
     case 'lesson-add':UI.modal={type:'lesson',id};renderOverlays();break;
     case 'lesson-edit':UI.modal={type:'lesson',id,i};renderOverlays();break;
     case 'lesson-del':{const s=getS(id);if(s){snapshot();s.lessons.splice(i,1);save();renderAll();toast('Занятие удалено',true)}break}
-    case 'move':{const k=DB.order.indexOf(id),j=k+(+ds.dir);if(k>=0&&j>=0&&j<DB.order.length){const tmp=DB.order[k];DB.order[k]=DB.order[j];DB.order[j]=tmp;save();renderList()}break}
+    case 'move':{const k=DB.order.indexOf(id),jj=k+(+ds.dir);if(k>=0&&jj>=0&&jj<DB.order.length){const tmp=DB.order[k];DB.order[k]=DB.order[jj];DB.order[jj]=tmp;save();renderList()}break}
     case 'export-json':dl('tutor_backup_'+today()+'.json',JSON.stringify(DB,null,2),'application/json');toast('Копия сохранена в «Файлы»');break;
     case 'export-csv':exportCSV();toast('CSV сохранён в «Файлы»');break;
     case 'import-trigger':$('#importFile').click();break;
@@ -798,7 +839,7 @@ function saveStudent(f){
   if(id){const s=getS(id);if(s)Object.assign(s,vals);save();UI.modal=null;renderAll();toast('Анкета сохранена')}
   else{
     const s=Object.assign({id:uid(),created:today(),topics:[],lessons:[]},vals);
-    if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(t=>({name:t,done:false,date:''}));
+    if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(tplEntry);
     DB.students.push(s);DB.order.push(s.id);save();UI.modal=null;UI.drawer=s.id;renderAll();toast('Ученик добавлен');
   }
 }
