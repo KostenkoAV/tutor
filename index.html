@@ -306,6 +306,7 @@ const STATUSES=['active','pause','done'];
 const STATUS_LABEL={active:'В работе',pause:'Пауза',done:'Завершил'};
 const SCHOOL_START='2026-09-01';
 const WORK_FROM='19:00';
+const AUTO_NOTE='авто по занятию';
 const OGE_APPL={subs:['Путешествия','Квартиры','Садовые участки','Связь','Шины','Печки']};
 const TPL={
 'ОГЭ':[
@@ -422,8 +423,8 @@ const ROSTER=[
 {fio:'Даша',grade:9,exam:'ОГЭ',rate:1500,status:'active',schedule:[{day:'Сб',from:'14:00',to:'16:00'}],goal:'ОГЭ',notes:''},
 {fio:'Богдан',grade:10,exam:'ЕГЭ профиль',rate:1500,status:'active',schedule:[{day:'Ср',from:'19:00',to:'20:00'},{day:'Сб',from:'10:00',to:'11:00'}],goal:'ЕГЭ профиль',notes:'При отработках: Ср 19:00–20:30, Сб 9:30–11:00 (время и цена растут соответственно).'},
 {fio:'Всеволод',grade:11,exam:'ЕГЭ профиль',rate:1300,status:'active',schedule:[{day:'Пн',from:'19:00',to:'20:00'},{day:'Пт',from:'19:00',to:'20:00'}],goal:'ЕГЭ профиль',notes:'Занимаемся с 10 класса, учитываем только занятия из журнала. При отработках: Пн/Пт 19:00–20:30.'},
-{fio:'Настя',grade:6,exam:'',rate:1500,status:'active',schedule:[{day:'Вт',from:'19:00',to:'20:00'},{day:'Чт',from:'19:00',to:'20:00'}],goal:'Подготовка к школе',notes:'Оплаты часто общие с Артемием (строка «Настя и Артемий» = 2 ученика и 2 занятия).'},
-{fio:'Артемий',grade:6,exam:'',rate:1500,status:'active',schedule:[{day:'Вт',from:'20:00',to:'21:00'},{day:'Чт',from:'20:00',to:'21:00'}],goal:'Подготовка к школе',notes:'Оплаты часто общие с Настей.'},
+{fio:'Настя',grade:6,exam:'',rate:1500,status:'active',autoPay:false,schedule:[{day:'Вт',from:'19:00',to:'20:00'},{day:'Чт',from:'19:00',to:'20:00'}],goal:'Подготовка к школе',notes:'Оплаты общими суммами с Артемием, автоплатёж выключен.'},
+{fio:'Артемий',grade:6,exam:'',rate:1500,status:'active',autoPay:false,schedule:[{day:'Вт',from:'20:00',to:'21:00'},{day:'Чт',from:'20:00',to:'21:00'}],goal:'Подготовка к школе',notes:'Оплаты общими суммами с Настей, автоплатёж выключен.'},
 {fio:'Алина',grade:6,exam:'',rate:1500,status:'pause',schedule:[],goal:'Подготовка к школе',notes:'Сейчас на паузе. Занятия были после основных учеников.'},
 {fio:'Вова',grade:6,exam:'',rate:1500,status:'pause',schedule:[],goal:'Подготовка к школе',notes:'Сейчас на паузе. Занятия были после основных учеников.'},
 {fio:'Варвара',grade:5,exam:'',rate:1500,status:'done',schedule:[],goal:'Подготовка к школе',notes:'Курс завершён. Занятия были 19:00–20:00.'}
@@ -467,6 +468,16 @@ function lStats(s){
 }
 function paidIn(s){return Math.round((DB.payments||[]).reduce((n,p)=>(p.students||[]).indexOf(s.id)>=0?n+p.amount/p.students.length:n,0)*100)/100}
 function balance(s){return Math.round((paidIn(s)-lStats(s).cost)*100)/100}
+function hasPaymentOn(s,date){return (DB.payments||[]).some(p=>(p.students||[]).indexOf(s.id)>=0&&p.date===date)}
+function autoPayment(s,l){
+  if(s.autoPay===false)return false;
+  if(hasPaymentOn(s,l.date))return false;
+  DB.payments.push({id:uid(),date:l.date,amount:Math.round((Number(l.amount)||0)*100)/100,students:[s.id],note:AUTO_NOTE,auto:true});
+  return true;
+}
+function removeAutoPayment(s,l){
+  DB.payments=(DB.payments||[]).filter(p=>!(p.auto&&p.note===AUTO_NOTE&&(p.students||[]).length===1&&p.students[0]===s.id&&p.date===l.date));
+}
 function neededStats(s){
   let total=0,left=0;
   (s.topics||[]).forEach(x=>{const L=topicLessons(x,s);total+=L;if(!x.done)left+=L});
@@ -599,7 +610,7 @@ function buildTopics(list,doneN,def){
 }
 function seed(){
   const students=ROSTER.map(r=>Object.assign({id:uid(),demo:false,created:'2026-06-23',phone:'',parent_phone:'',
-    defLessons:DEF_LESSONS[r.exam]||2,examDate:'',startDate:'',topics:buildTopics(r.exam?TPL[r.exam]:['Повторение','Счёт и дроби','Текстовые задачи','Геометрия'],0,DEF_LESSONS[r.exam]||2),lessons:[]},r,{schedule:(r.schedule||[]).slice()}));
+    defLessons:DEF_LESSONS[r.exam]||2,examDate:'',startDate:'',autoPay:r.autoPay!==false,topics:buildTopics(r.exam?TPL[r.exam]:['Повторение','Счёт и дроби','Текстовые задачи','Геометрия'],0,DEF_LESSONS[r.exam]||2),lessons:[]},r,{schedule:(r.schedule||[]).slice()}));
   const byName={};students.forEach(s=>byName[s.fio]=s);
   const payments=[];
   LEDGER.forEach(row=>{
@@ -649,6 +660,7 @@ function migrateAll(){
     s.schedule=migrateSchedule(s.schedule);
     if(s.startDate==null)s.startDate='';
     if(s.examDate==null)s.examDate='';
+    if(s.autoPay==null)s.autoPay=true;
     if(!s.status||STATUSES.indexOf(s.status)<0)s.status='active';
     (s.lessons||[]).forEach(l=>{
       if(l.duration==null)l.duration=1;
@@ -804,7 +816,7 @@ function vWeek(){
   const wm=weekMoney();
   let h='<div class="top"><h1 class="row">'+icon('cal',22)+'Неделя</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
   +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px">'+icon('wallet',18)+'<b>Проведёшь все оставшиеся — '+money(wm.go)+'</b></div>'
-  +'<div class="muted" style="margin-top:4px">уже отмечено «было»: '+money(wm.held)+' ('+wm.heldN+') · отменено: '+wm.missN+' на −'+money(wm.miss)+' · итог недели меняется сразу, как жмёшь ✓ или ⊘</div></div>'
+  +'<div class="muted" style="margin-top:4px">уже отмечено «было»: '+money(wm.held)+' ('+wm.heldN+') · отменено: '+wm.missN+' на −'+money(wm.miss)+' · отметка «было» сама создаёт платёж</div></div>'
   +'<div class="muted" style="margin:0 2px 6px">Быстрые отметки по всем ученикам: ✓ было · ⊘ не было с причиной.</div>';
   for(let d=0;d<7;d++){
     const date=off(d);
@@ -835,7 +847,7 @@ function vMoney(){
   const list=all.slice().sort((a,b)=>paidIn(b)-paidIn(a));
   const plist=pays.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
   return '<div class="top"><h1 class="row">'+icon('chart',22)+'Деньги</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
-  +'<div class="muted" style="margin:0 2px 8px">Баланс ученика = все его оплаты − стоимость занятий, отмеченных «было». Плюс = переплата (зачтётся дальше), минус = долг.</div>'
+  +'<div class="muted" style="margin:0 2px 8px">Баланс ученика = все его оплаты − стоимость занятий «было». Отметка «было» сама создаёт платёж (пометка «'+AUTO_NOTE+'»), если за эту дату оплаты ещё нет.</div>'
   +'<div class="stats"><div class="stat m"><div class="hd">'+icon('wallet',14)+'получено всего</div><div class="num">'+money(totIn)+'</div></div>'
   +'<div class="stat i"><div class="hd">'+icon('check',14)+'средний чек</div><div class="num">'+money(avg)+'</div></div>'
   +'<div class="stat t"><div class="hd">'+icon('clock',14)+'проведено часов</div><div class="num">'+totHours+' ч</div></div>'
@@ -846,7 +858,7 @@ function vMoney(){
     return '<div class="item"><span class="main"><b>'+esc(s.fio)+'</b><div class="muted">внесено '+money(paidIn(s))+' · проведено на '+money(l.cost)+'</div></span>'
     +'<span class="row" style="gap:8px;flex:none">'+balChip(s)+'</span></div>'}).join('')+'</div>'
   +'<div class="top" style="margin-top:14px"><h2 style="margin:0">Журнал платежей</h2><button class="btn small" data-action="payment-add">'+icon('plus',15)+'Платёж</button></div>'
-  +'<div class="muted" style="margin:2px 2px 6px">Сюда импортирована твоя тетрадь. Строку можно поправить или удалить.</div>'
+  +'<div class="muted" style="margin:2px 2px 6px">Автоплатежи помечены «'+AUTO_NOTE+'» — их можно поправить или удалить как обычные.</div>'
   +'<div class="card listcard">'+(plist.length?plist.map(p=>'<div class="item"><span class="main" data-action="payment-edit" data-pid="'+p.id+'">'
     +'<span class="row" style="flex-wrap:wrap;gap:6px"><b class="num">'+ruDate(p.date)+'</b><span class="grow"></span><b class="ok">'+money(p.amount)+'</b></span>'
     +'<div>'+esc(namesOf(p))+(p.students&&p.students.length>1?' <span class="muted">(по '+money(p.amount/p.students.length)+' на каждого)</span>':'')+'</div>'
@@ -1045,7 +1057,7 @@ function vLessons(){
   return '<div class="top"><h1 class="row">'+icon('cal',22)+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
   +'<div class="card"><b>Проведено: '+l.held+' ('+l.hours+' ч) на '+money(l.cost)+'</b><div class="muted">в плане впереди: '+l.plan+' · отмен: '+l.missed+' · '+balChip(s)+'</div></div>'
   +'<button class="btn block" data-action="lesson-add" data-id="'+s.id+'">'+icon('plus',16)+'Добавить занятие</button>'
-  +'<div class="muted" style="margin:4px 2px">Прошедшие даты без оплаты помечены «не было» автоматически. ✓ — было, ⊘ — не было с причиной, касание строки — изменить (там же правится стоимость), корзина — удалить.</div>'
+  +'<div class="muted" style="margin:4px 2px">✓ — было (платёж создастся сам), ⊘ — не было с причиной, касание строки — изменить, корзина — удалить.</div>'
   +'<div class="card listcard">'+(rows||'<div class="item muted">Занятий пока нет — задай расписание в анкете или добавь вручную.</div>')+'</div>';
 }
 function vData(){
@@ -1135,7 +1147,7 @@ function mPayment(){
 }
 function mStudent(){
   const ed=UI.modal.id?getS(UI.modal.id):null;
-  const s=ed||{fio:'',grade:'',exam:'',phone:'',parent_phone:'',rate:'',status:'active',schedule:[],startDate:'',examDate:'',defLessons:'',goal:'',notes:''};
+  const s=ed||{fio:'',grade:'',exam:'',phone:'',parent_phone:'',rate:'',status:'active',autoPay:true,schedule:[],startDate:'',examDate:'',defLessons:'',goal:'',notes:''};
   const slots=(s.schedule||[]);
   return '<div class="top"><h2 style="margin:0" class="row">'+icon(ed?'edit':'plus',18)+(ed?'Анкета ученика':'Новый ученик')+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
   +'<form id="studentForm" data-id="'+(ed?ed.id:'')+'"><div class="err" id="sfErr"></div>'
@@ -1146,6 +1158,7 @@ function mStudent(){
   +'<label>Телефон ученика</label><input class="field" name="phone" type="tel" value="'+esc(s.phone)+'" placeholder="+7 …">'
   +'<label>Телефон родителя</label><input class="field" name="parent_phone" type="tel" value="'+esc(s.parent_phone)+'" placeholder="+7 …">'
   +'<label>Ставка за 1 час (1 занятие), ₽</label><input class="field" name="rate" inputmode="decimal" value="'+esc(numText(s.rate))+'" placeholder="1500">'
+  +'<label class="chk"><input type="checkbox" name="autoPay"'+(s.autoPay!==false?' checked':'')+'> Автоплатёж при отметке «было»</label>'
   +'<label>Расписание: день и время (1 час = 1 занятие)</label>'
   +'<div id="schBox">'+(slots.length?slots.map(schRowHTML).join(''):schRowHTML(null))+'</div>'
   +'<button type="button" class="btn small ghost" data-action="sch-add">'+icon('plus',14)+'Добавить слот</button>'
@@ -1179,7 +1192,7 @@ function mLesson(){
   +'</select></div>'
   +'<div class="frm"><div class="grow"><label>Длительность, ч</label><select class="field" name="duration">'+opts.map(o=>'<option value="'+o+'"'+(o===dur?' selected':'')+'>'+String(o).replace('.',',')+' ч</option>').join('')+'</select></div>'
   +'<div class="grow"><label>Стоимость, ₽ (можно править)</label><input class="field" name="amount" inputmode="decimal" value="'+esc(numText(amt))+'"></div></div>'
-  +'<div class="muted" style="margin:-4px 0 6px">По умолчанию ставка × часы. Пиши свою сумму для доплат, отработок и зачёта переплаты.</div>'
+  +'<div class="muted" style="margin:-4px 0 6px">По умолчанию ставка × часы. При отметке «было» платёж на эту сумму создастся сам, если за дату ещё нет оплаты.</div>'
   +'<label>Тема занятия</label><input class="field" name="topic" value="'+esc(l.topic)+'" placeholder="Что прошли">'
   +'<label>Домашнее задание</label><input class="field" name="homework" value="'+esc(l.homework)+'" placeholder="Номера, параграф…">'
   +'<button class="btn block" type="submit">'+icon('save',16)+'Сохранить занятие</button></form>';
@@ -1269,9 +1282,10 @@ function doAction(a,ds){
       save();renderAll();toast(n?'Добавлено тем: '+n:'Все темы шаблона уже есть')}break}
     case 'lesson-add':UI.modal={type:'lesson',id};renderOverlays();break;
     case 'lesson-edit':UI.modal={type:'lesson',id,i};renderOverlays();break;
-    case 'lesson-held':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='held';l.reason='';save();renderAll();toast('Отмечено: было')}break}
-    case 'lesson-missed':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='missed';if(!l.reason)l.reason=CANCEL_REASONS[0];save();UI.modal={type:'lesson',id,i};renderAll();toast('Отмечено: не было — уточни причину')}break}
-    case 'lesson-del':{const s=getS(id);if(s){snapshot();s.lessons.splice(i,1);sortLessons(s);save();renderAll();toast('Занятие удалено',true)}break}
+    case 'lesson-held':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='held';l.reason='';
+      const created=autoPayment(s,l);save();renderAll();toast(created?'Отмечено: было · платёж '+money(l.amount)+' создан':'Отмечено: было')}break}
+    case 'lesson-missed':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='missed';if(!l.reason)l.reason=CANCEL_REASONS[0];removeAutoPayment(s,l);save();UI.modal={type:'lesson',id,i};renderAll();toast('Отмечено: не было — уточни причину')}break}
+    case 'lesson-del':{const s=getS(id);if(s&&s.lessons[i]){snapshot();removeAutoPayment(s,s.lessons[i]);s.lessons.splice(i,1);sortLessons(s);save();renderAll();toast('Занятие удалено',true)}break}
     case 'move':{const k=DB.order.indexOf(id),jj=k+(+ds.dir);if(k>=0&&jj>=0&&jj<DB.order.length){const tmp=DB.order[k];DB.order[k]=DB.order[jj];DB.order[jj]=tmp;save();renderList()}break}
     case 'export-ics':dl('tutor_schedule.ics',buildICS(),'text/calendar');toast('Файл .ics сохранён — открой его на iPhone');break;
     case 'export-json':dl('tutor_backup_'+today()+'.json',JSON.stringify(DB,null,2),'application/json');toast('Копия сохранена в «Файлы»');break;
@@ -1385,6 +1399,7 @@ function saveStudent(f){
     day:r.querySelector('.sd').value,from:r.querySelector('.sf').value,to:r.querySelector('.st').value
   })).filter(sl=>slotHours(sl)>0);
   const vals={fio,grade:g,exam:String(fd.get('exam')||''),status:String(fd.get('status')||'active'),
+    autoPay:fd.get('autoPay')==='on',
     phone:String(fd.get('phone')||'').trim(),
     parent_phone:String(fd.get('parent_phone')||'').trim(),rate:parseNum(fd.get('rate')),
     schedule:slots,startDate:String(fd.get('startDate')||''),examDate:String(fd.get('examDate')||''),
@@ -1412,10 +1427,15 @@ function saveLesson(f){
     reason:status==='missed'?String(fd.get('reason')||CANCEL_REASONS[0]):'',
     topic:String(fd.get('topic')||'').trim(),homework:String(fd.get('homework')||'').trim()};
   const i=+f.dataset.i;
-  if(i>=0&&s.lessons[i])Object.assign(s.lessons[i],vals);
+  const old=i>=0&&s.lessons[i]?s.lessons[i]:null;
+  const oldStatus=old?(old.status||'held'):null;
+  if(old)Object.assign(old,vals);
   else s.lessons.push(Object.assign({id:uid(),planned:false},vals));
+  const cur=old||s.lessons[s.lessons.length-1];
+  if(status==='held'&&oldStatus!=='held')autoPayment(s,cur);
+  if(status!=='held'&&oldStatus==='held')removeAutoPayment(s,cur);
   sortLessons(s);
-  save();UI.modal=null;renderAll();toast('Занятие сохранено');
+  save();UI.modal=null;renderAll();toast(status==='held'&&oldStatus!=='held'?'Занятие сохранено · платёж создан':'Занятие сохранено');
 }
 function addTopic(f){
   const s=getS(f.dataset.id);if(!s)return;
