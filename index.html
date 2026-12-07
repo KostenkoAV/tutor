@@ -524,6 +524,17 @@ function agendaItems(dateStr){
   out.sort((a,b)=>(a.l.time||'').localeCompare(b.l.time||''));
   return out;
 }
+function weekMoney(){
+  let go=0,held=0,miss=0,goN=0,heldN=0,missN=0;
+  for(let d=0;d<7;d++){
+    agendaItems(off(d)).forEach(it=>{
+      const a=Number(it.l.amount)||0;
+      if((it.l.status||'held')==='missed'){miss+=a;missN++}
+      else{go+=a;goN++;if((it.l.status||'held')==='held'){held+=a;heldN++}}
+    });
+  }
+  return{go,held,miss,goN,heldN,missN};
+}
 function normalizePhone(p){
   let d=String(p||'').replace(/\D/g,'');
   if(d.length===11&&d[0]==='8')d='7'+d.slice(1);
@@ -626,6 +637,8 @@ function seed(){
     });
     s.lessons=lessons;
   });
+  const FIX={'Богдан':{'2026-11-07':{amount:1000},'2026-11-21':{duration:1.5,amount:2250}}};
+  students.forEach(s=>{const f=FIX[s.fio];if(!f)return;(s.lessons||[]).forEach(l=>{const o=f[l.date];if(o)Object.assign(l,o)})});
   return {order:[],students,payments};
 }
 function migrateAll(){
@@ -786,13 +799,17 @@ function agendaRow(it){
   +'</span></div>';
 }
 function vWeek(){
+  const wm=weekMoney();
   let h='<div class="top"><h1 class="row">'+icon('cal',22)+'Неделя</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
+  +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px">'+icon('wallet',18)+'<b>Проведёшь все оставшиеся — '+money(wm.go)+'</b></div>'
+  +'<div class="muted" style="margin-top:4px">уже отмечено «было»: '+money(wm.held)+' ('+wm.heldN+') · отменено: '+wm.missN+' на −'+money(wm.miss)+' · итог недели меняется сразу, как жмёшь ✓ или ⊘</div></div>'
   +'<div class="muted" style="margin:0 2px 6px">Быстрые отметки по всем ученикам: ✓ было · ⊘ не было с причиной.</div>';
   for(let d=0;d<7;d++){
     const date=off(d);
     const items=agendaItems(date);
     const wd=DAYS[(new Date(date).getDay()+6)%7];
-    h+='<div class="card listcard" style="margin:10px 0"><div class="item" style="background:var(--surface2)"><span class="main"><b>'+(d===0?'Сегодня, ':wd+', ')+ruDate(date)+'</b></span><span class="muted">'+items.length+'</span></div>'
+    const dayGo=items.reduce((n,it)=>n+((it.l.status||'held')==='missed'?0:(Number(it.l.amount)||0)),0);
+    h+='<div class="card listcard" style="margin:10px 0"><div class="item" style="background:var(--surface2)"><span class="main"><b>'+(d===0?'Сегодня, ':wd+', ')+ruDate(date)+'</b></span><span class="muted">'+items.length+' · '+money(dayGo)+'</span></div>'
     +(items.length?items.map(agendaRow).join(''):'<div class="item muted">Занятий нет</div>')+'</div>';
   }
   return h;
@@ -1026,7 +1043,7 @@ function vLessons(){
   return '<div class="top"><h1 class="row">'+icon('cal',22)+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
   +'<div class="card"><b>Проведено: '+l.held+' ('+l.hours+' ч) на '+money(l.cost)+'</b><div class="muted">в плане впереди: '+l.plan+' · отмен: '+l.missed+' · '+balChip(s)+'</div></div>'
   +'<button class="btn block" data-action="lesson-add" data-id="'+s.id+'">'+icon('plus',16)+'Добавить занятие</button>'
-  +'<div class="muted" style="margin:4px 2px">Прошедшие даты без оплаты помечены «не было» автоматически. ✓ — было, ⊘ — не было с причиной, касание строки — изменить, корзина — удалить.</div>'
+  +'<div class="muted" style="margin:4px 2px">Прошедшие даты без оплаты помечены «не было» автоматически. ✓ — было, ⊘ — не было с причиной, касание строки — изменить (там же правится стоимость), корзина — удалить.</div>'
   +'<div class="card listcard">'+(rows||'<div class="item muted">Занятий пока нет — задай расписание в анкете или добавь вручную.</div>')+'</div>';
 }
 function vData(){
@@ -1147,6 +1164,7 @@ function mLesson(){
   const dur=l.duration||1;
   const opts=[0.5,1,1.5,2,2.5,3,4];
   const st=l.status||'held';
+  const amt=(l.amount!=null&&l.amount!=='')?l.amount:(s.rate||0)*dur;
   return '<div class="top"><h2 style="margin:0" class="row">'+icon('cal',18)+(ed?'Занятие':'Новое занятие')+' — '+esc(s.fio)+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
   +'<form id="lessonForm" data-id="'+s.id+'" data-i="'+(ed?UI.modal.i:-1)+'">'
   +'<div class="frm"><div class="grow"><label>Дата</label><input class="field" name="date" type="date" value="'+esc(l.date)+'"></div>'
@@ -1158,7 +1176,8 @@ function mLesson(){
   +CANCEL_REASONS.map(r=>'<option'+(r===l.reason?' selected':'')+'>'+esc(r)+'</option>').join('')
   +'</select></div>'
   +'<div class="frm"><div class="grow"><label>Длительность, ч</label><select class="field" name="duration">'+opts.map(o=>'<option value="'+o+'"'+(o===dur?' selected':'')+'>'+String(o).replace('.',',')+' ч</option>').join('')+'</select></div>'
-  +'<div class="grow"><label>Стоимость</label><div class="field" id="lcost" style="background:transparent;border-style:dashed">'+money((s.rate||0)*dur)+'</div></div></div>'
+  +'<div class="grow"><label>Стоимость, ₽ (можно править)</label><input class="field" name="amount" inputmode="decimal" value="'+esc(numText(amt))+'"></div></div>'
+  +'<div class="muted" style="margin:-4px 0 6px">По умолчанию ставка × часы. Пиши свою сумму для доплат, отработок и зачёта переплаты.</div>'
   +'<label>Тема занятия</label><input class="field" name="topic" value="'+esc(l.topic)+'" placeholder="Что прошли">'
   +'<label>Домашнее задание</label><input class="field" name="homework" value="'+esc(l.homework)+'" placeholder="Номера, параграф…">'
   +'<button class="btn block" type="submit">'+icon('save',16)+'Сохранить занятие</button></form>';
@@ -1292,8 +1311,9 @@ document.addEventListener('change',e=>{
   else if(t.id==='stDensity'){S.density=t.value;applyUI();saveUI()}
   else if(t.id==='stMotion'){S.motion=t.checked;applyUI();saveUI()}
   else if(t.id==='lfStatus'){const rw=$('#reasonWrap');if(rw)rw.style.display=t.value==='missed'?'':'none'}
-  else if(t.name==='duration'){const f=t.closest('form');const s=f?getS(f.dataset.id):null;const c=$('#lcost');
-    if(c&&s)c.textContent=money((s.rate||0)*parseNum(t.value))}
+  else if(t.name==='duration'){const f=t.closest('form');const s=f?getS(f.dataset.id):null;const c=f&&f.elements.amount;
+    if(c&&s&&!c.dataset.touched)c.value=String(Math.round((s.rate||0)*parseNum(t.value)*100)/100)}
+  else if(t.name==='amount'){t.dataset.touched='1'}
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
@@ -1384,8 +1404,9 @@ function saveLesson(f){
   let d=String(fd.get('date')||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(d))d=today();
   const dur=parseNum(fd.get('duration'))||1;
   const status=String(fd.get('status')||'held');
+  const amt=parseNum(fd.get('amount'));
   const vals={date:d,time:String(fd.get('time')||''),duration:dur,
-    amount:Math.round((s.rate||0)*dur*100)/100,status:status,
+    amount:amt>0?amt:Math.round((s.rate||0)*dur*100)/100,status:status,
     reason:status==='missed'?String(fd.get('reason')||CANCEL_REASONS[0]):'',
     topic:String(fd.get('topic')||'').trim(),homework:String(fd.get('homework')||'').trim()};
   const i=+f.dataset.i;
