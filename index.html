@@ -295,7 +295,7 @@ body[data-density=compact] .stat .num{font-size:22px}
 </linearGradient></defs></svg>
 <script>
 'use strict';
-const LS='tutor.db.v7',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1';
+const LS='tutor.db.v8',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1';
 const EXAMS=['','ОГЭ','ЕГЭ база','ЕГЭ профиль'];
 const EXKEY={'ОГЭ':'oge','ЕГЭ база':'base','ЕГЭ профиль':'prof','':'none'};
 const DEF_LESSONS={'ОГЭ':2,'ЕГЭ база':4,'ЕГЭ профиль':5,'':2};
@@ -847,7 +847,7 @@ function vMoney(){
   const list=all.slice().sort((a,b)=>paidIn(b)-paidIn(a));
   const plist=pays.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
   return '<div class="top"><h1 class="row">'+icon('chart',22)+'Деньги</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
-  +'<div class="muted" style="margin:0 2px 8px">Баланс ученика = все его оплаты − стоимость занятий «было». Отметка «было» сама создаёт платёж (пометка «'+AUTO_NOTE+'»), если за эту дату оплаты ещё нет.</div>'
+  +'<div class="muted" style="margin:0 2px 8px">Баланс ученика = все его оплаты − стоимость занятий «было». Отметка «было» сама создаёт платёж (пометка «'+AUTO_NOTE+'»), если за дату ещё нет оплаты.</div>'
   +'<div class="stats"><div class="stat m"><div class="hd">'+icon('wallet',14)+'получено всего</div><div class="num">'+money(totIn)+'</div></div>'
   +'<div class="stat i"><div class="hd">'+icon('check',14)+'средний чек</div><div class="num">'+money(avg)+'</div></div>'
   +'<div class="stat t"><div class="hd">'+icon('clock',14)+'проведено часов</div><div class="num">'+totHours+' ч</div></div>'
@@ -1011,6 +1011,13 @@ function vAnalysis(){
   +'<div class="chartrow"><span class="lbl">Осталось тем</span><span class="tr"><div style="width:'+(a.needed.total?Math.min(100,Math.round(100*a.needed.left/a.needed.total)):0)+'%;background:linear-gradient(90deg,var(--warn),var(--bad))"></div></span><span class="val">'+Math.round(a.needed.left)+' зан.</span></div>'
   +'<div class="muted" style="margin-top:8px">Норма занятий на тему: '+defLessons(s)+' (меняется в анкете и кнопками − / + у каждой темы). Длительность учитывается: 1:30 = 1,5 занятия.</div></div>';
 }
+function addTopicByName(s,n){
+  if(!s||!n)return false;
+  if(s.topics.some(x=>x.name.trim().toLowerCase()===n.toLowerCase())){toast('Такая тема уже есть');return false}
+  s.topics.push({name:n,done:false,date:'',lessons:defLessons(s)});
+  save();
+  return true;
+}
 function vTopics(){
   const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
   const t=tStats(s);
@@ -1034,9 +1041,9 @@ function vTopics(){
   return '<div class="top"><h1 class="row">'+icon('book',22)+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
   +'<div class="card row"><span style="position:relative;width:88px;height:88px;flex:none">'+ring(t.p,88)
   +'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:19px" class="num">'+t.p+'%</span></span>'
-  +'<span class="grow"><b>Пройдено '+t.d+' из '+t.t+'</b><div class="muted">Касание — отметить. Стрелка у заданий 1–5 ОГЭ раскрывает подтемы. − / + — сколько занятий нужно на тему. '+icon('trash',13)+' — удалить.</div>'
+  +'<span class="grow"><b>Пройдено '+t.d+' из '+t.t+'</b><div class="muted">Касание темы — отметить. − / + — сколько занятий нужно на тему. Стрелка — подтемы. Корзина — удалить.</div>'
   +(s.exam?'<div style="margin-top:8px"><button class="btn small ghost" data-action="topic-template" data-id="'+s.id+'">'+icon('import',15)+'Шаблон «'+esc(s.exam)+'»</button></div>':'')+'</span></div>'
-  +'<form id="topicForm" data-id="'+s.id+'" class="row" style="margin:10px 0"><input class="field grow" name="name" placeholder="Новая тема…" style="margin:0"><button class="btn small green" type="submit">'+icon('plus',15)+'Добавить</button></form>'
+  +'<form id="topicForm" data-id="'+s.id+'" class="row" style="margin:10px 0"><input class="field grow" id="newTopic" name="name" placeholder="Новая тема…" style="margin:0"><button class="btn small green" type="button" data-action="topic-add">'+icon('plus',15)+'Добавить</button></form>'
   +'<div class="card listcard">'+(rows||'<div class="item muted">Тем пока нет — добавьте вручную или загрузите шаблон.</div>')+'</div>';
 }
 function vLessons(){
@@ -1242,6 +1249,9 @@ function doAction(a,ds){
     case 'drawer-topics':UI.view='topics';UI.sid=id;UI.drawer=null;renderAll();break;
     case 'drawer-lessons':{const s=getS(id);if(s){ensurePlan(s);save()}UI.view='lessons';UI.sid=id;UI.drawer=null;renderAll();break}
     case 'analysis':UI.view='analysis';UI.sid=id;UI.drawer=null;renderAll();break;
+    case 'topic-add':{const s=getS(UI.sid);const inp=$('#newTopic');const n=inp?inp.value.trim():'';
+      if(!n){toast('Впиши название темы');if(inp)inp.focus();break}
+      if(addTopicByName(s,n)){if(inp)inp.value='';renderAll();toast('Тема добавлена')}break}
     case 'report':UI.modal={type:'report',id};renderOverlays();break;
     case 'report-dl':{const s=getS(UI.modal&&UI.modal.id);if(s){const a2=document.createElement('a');a2.href=reportURL(s);a2.download='report_'+s.fio.replace(/\s+/g,'_')+'_'+today()+'.png';document.body.appendChild(a2);a2.click();a2.remove();toast('Отчёт сохранён')}break}
     case 'report-share':{const s=getS(UI.modal&&UI.modal.id);if(!s)break;
@@ -1335,11 +1345,14 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='studentForm')saveStudent(f);
   else if(f.id==='lessonForm')saveLesson(f);
-  else if(f.id==='topicForm')addTopic(f);
+  else if(f.id==='topicForm'){const s=getS(f.dataset.id);const n=String(new FormData(f).get('name')||'').trim();
+    if(!n){toast('Впиши название темы');return}
+    if(addTopicByName(s,n)){f.elements.name.value='';renderAll();toast('Тема добавлена')}}
   else if(f.id==='paymentForm')savePayment(f);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(UI.confirm)doAction('confirm-no');else if(UI.modal)doAction('form-cancel');else if(UI.drawer)doAction('drawer-close')}
+  if(e.key==='Enter'&&e.target&&e.target.id==='newTopic'){e.preventDefault();doAction('topic-add',{})}
 });
 document.addEventListener('pointerdown',e=>{
   const h=e.target.closest('[data-drag]');
@@ -1436,12 +1449,6 @@ function saveLesson(f){
   if(status!=='held'&&oldStatus==='held')removeAutoPayment(s,cur);
   sortLessons(s);
   save();UI.modal=null;renderAll();toast(status==='held'&&oldStatus!=='held'?'Занятие сохранено · платёж создан':'Занятие сохранено');
-}
-function addTopic(f){
-  const s=getS(f.dataset.id);if(!s)return;
-  const n=String(new FormData(f).get('name')||'').trim();if(!n)return;
-  if(!s.topics.some(x=>x.name.trim().toLowerCase()===n.toLowerCase())){s.topics.push({name:n,done:false,date:'',lessons:defLessons(s)});save();toast('Тема добавлена')}
-  renderAll();
 }
 function dl(name,text,mime){
   const b=new Blob([text],{type:mime+';charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
