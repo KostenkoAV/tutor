@@ -342,7 +342,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl';
-const BUILD='13.12-student2';
+const BUILD='14.12-examfilter';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -714,7 +714,7 @@ ws.onerror=()=>{try{ws.close()}catch(e){}};
 const libUsed=()=>LIB.filter(m=>m.storage==='cloud').reduce((n,m)=>n+(m.size||0),0);
 const pendList=()=>LIB.filter(m=>m.storage==='pending');
 const mineList=()=>pendList().filter(m=>m.blobKey);
-function grantedCount(s){return LIB.filter(m=>(m.grants||[]).indexOf(s.fio)>=0).length}
+function grantedCount(s){return LIB.filter(m=>(m.grants||[]).indexOf(s.fio)>=0&&(!s.exam||m.exam===s.exam)).length}
 function matsOfLib(exam,topic){return LIB.filter(m=>m.exam===exam&&m.topic===topic)}
 function tplNames(exam){return (TPL[exam]||[]).map(e=>typeof e==='string'?e:e.n)}
 const KEYMAP={V:['Всеволод'],Va:['Варвара'],M:['Марк'],NA:['Настя','Артемий'],B:['Богдан'],A:['Алина'],Vo:['Вова'],D:['Даша']};
@@ -1244,11 +1244,13 @@ return h;
 }
 function vAccess(){
 const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
+const lib=s.exam?LIB.filter(m=>m.exam===s.exam):LIB.slice();
 let h='<div class="top"><h1 class="row">'+icon('shield',22)+'Доступ: '+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-lib">'+icon('left',15)+'В теорию</button></div>'
-+'<div class="muted" style="margin:0 2px 8px">Галочка открывает материал ученику на его странице и в его приложении.</div>';
-if(!LIB.length)h+='<div class="card empty"><div class="big">'+icon('book',44)+'</div><b>Библиотека пуста</b><div class="muted" style="margin:6px 0 12px">Сначала загрузи материалы во вкладке «Теория».</div></div>';
++'<div class="muted" style="margin:0 2px 8px">Галочка открывает материал ученику на его странице и в его приложении.'
++(s.exam?' Показаны только материалы его экзамена: <b>'+esc(s.exam)+'</b>.':'')+'</div>';
+if(!lib.length)h+='<div class="card empty"><div class="big">'+icon('book',44)+'</div><b>'+(s.exam?'Нет материалов экзамена «'+esc(s.exam)+'»':'Библиотека пуста')+'</b><div class="muted" style="margin:6px 0 12px">Загрузи их во вкладке «Теория» — и они появятся здесь.</div></div>';
 ['ОГЭ','ЕГЭ база','ЕГЭ профиль'].forEach(ex=>{
-const items=LIB.filter(m=>m.exam===ex);
+const items=lib.filter(m=>m.exam===ex);
 if(!items.length)return;
 h+='<h2>'+ex+'</h2><div class="card listcard">'+items.map(m=>{
 const on=(m.grants||[]).indexOf(s.fio)>=0;
@@ -1577,7 +1579,7 @@ const s=getS(UI.modal.id);if(!s)return'';
 const base=appBase();
 const link=pageLink(s);
 let h='<div class="top"><h2 style="margin:0" class="row">'+icon('mob',18)+'Страница ученика</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
-+'<div class="muted" style="margin-bottom:8px">'+esc(s.fio)+' · код <b>'+esc(s.code||'—')+'</b>. Ученик видит только прогресс, темы, занятия, домашку и открытые ему материалы. Денег и телефонов там нет.</div>';
++'<div class="muted" style="margin-bottom:8px">'+esc(s.fio)+' · код <b>'+esc(s.code||'—')+'</b>. Ученик видит только прогресс, темы, занятия, домашку и открытые ему материалы своего экзамена. Денег и телефонов там нет.</div>';
 if(!base){
 h+='<div class="verdict warn">Приложение открыто с диска (file://) — ссылку ученику сгенерировать не из чего. Укажи адрес, по которому приложение лежит в интернете (GitHub Pages).</div>'
 +'<label>Адрес приложения в интернете</label><input class="field" id="appurl" placeholder="https://kostenkoav.github.io/repo/index.html">'
@@ -1606,11 +1608,7 @@ return '<div class="top"><h2 style="margin:0" class="row">'+icon('cloud',18)+'М
 +(kind==='file'
 ?'<div id="upWrap" style="display:none"><div class="upbar"><div id="upBar"></div></div>'
 +'<div class="muted" id="upTxt" style="margin-top:6px">0%</div>'
-+'<button type="button" class="btn small ghost block" data-action="lib-cancel-upload">Отменить загрузку</button></div>'
-+'<div id="upWait" style="display:none"><div class="verdict warn" style="margin:10px 0 6px">Файл сохранён в телефоне и стоит в очереди. Разреши запись один раз — он улетит сам.</div>'
-+'<a class="btn block" target="_blank" rel="noopener" data-action="lib-open-sql" href="'+SQL_URL+'">'+icon('key',16)+'Открыть Supabase → Run</a>'
-+'<div class="muted pulse">Жду разрешение…</div></div>'
-+'<button type="button" class="btn small ghost block" data-action="lib-diag-modal">'+icon('shield',15)+'Проверить связь с облаком</button>':'')
++'<button type="button" class="btn small ghost block" data-action="lib-cancel-upload">Отменить загрузку</button></div>':'')
 +'<div class="uplog" id="libModalLog"></div></form>';
 }
 function mReport(){
@@ -1786,7 +1784,7 @@ return;
 }
 const row=rows[0],p=row.payload||{};
 let mats=[];
-try{const all=await catList();mats=all.filter(m=>(m.grants||[]).indexOf(row.name)>=0)}catch(e){}
+try{const all=await catList();mats=all.filter(m=>(m.grants||[]).indexOf(row.name)>=0&&(!p.exam||m.exam===p.exam))}catch(e){}
 renderStudent(row,p,mats);
 }catch(e){
 a.innerHTML='<div class="card empty"><div class="big">'+icon('shield',44)+'</div><b>Не удалось загрузить</b>'
@@ -1823,17 +1821,18 @@ h+='<h2>Домашние задания</h2><div class="card listcard">'+hw.map(
 if(sch.length){
 h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+sch.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
 }
+if(mats.length){
+h+='<h2>Теория по моему экзамену</h2><div class="card listcard">'+mats.map(m=>'<div class="item"><span class="main" data-action="st-open" data-url="'+esc(m.url)+'"><b>'+esc(m.title)+'</b><div class="muted">'+esc(m.topic)+' · '+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span><button class="iconbtn" data-action="st-open" data-url="'+esc(m.url)+'">'+icon('right',15)+'</button></div>').join('')+'</div>';
+}else{
+h+='<h2>Теория по моему экзамену</h2><div class="card listcard"><div class="item muted">Репетитор ещё не открыл материалы по твоему экзамену.</div></div>';
+}
 h+='<h2>Мои темы · '+t.d+' из '+t.t+'</h2><div class="card listcard">'+(tops.length?tops.map(x=>{
-let r='<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span>'
-+'<span class="main"><b style="font-weight:'+(x.done?800:600)+'">'+esc(x.n||'—')+'</b>'
+let r='<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span><span class="main"><b style="font-weight:'+(x.done?800:600)+'">'+esc(x.n||'—')+'</b>'
 +(x.subs&&x.subs.length?'<div class="muted">подтем: '+x.subs.filter(y=>y.done).length+'/'+x.subs.length+'</div>':'')+'</span>'
 +'<span class="st '+(x.done?'held':'plan')+'">'+(x.done?'пройдено':'в плане')+'</span></div>';
 if(x.subs&&x.subs.length)r+=x.subs.map(y=>'<div class="item subrow"><span class="check '+(y.done?'done':'todo')+'">'+icon(y.done?'checkcircle':'circle',19)+'</span><span class="main">'+esc(y.n||'—')+'</span></div>').join('');
 return r;
 }).join(''):'<div class="item muted">Тем пока нет</div>')+'</div>';
-if(mats.length){
-h+='<h2>Материалы от репетитора</h2><div class="card listcard">'+mats.map(m=>'<div class="item"><span class="main" data-action="st-open" data-url="'+esc(m.url)+'"><b>'+esc(m.title)+'</b><div class="muted">'+esc(m.topic)+' · '+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span><button class="iconbtn" data-action="st-open" data-url="'+esc(m.url)+'">'+icon('right',15)+'</button></div>').join('')+'</div>';
-}
 h+='<div class="muted" style="margin:14px 2px 0;text-align:center">Страница обновлена '+hhmm(Date.now())+' · Репетитор, сборка '+BUILD+'</div>';
 $('#app').innerHTML=h;
 applyUI();
