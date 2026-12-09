@@ -156,6 +156,11 @@ background:var(--accent-a);border-radius:999px;padding:6px 12px;font-size:12px;f
 .st.plan{color:var(--info);background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4)}
 .st.cloud{color:var(--teal);background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.45)}
 .st.local{color:var(--warn);background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.45)}
+.st.wait{color:var(--muted);background:var(--surface2);border-color:var(--line2)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--muted);flex:none}
+.dot.on{background:var(--good);box-shadow:0 0 9px var(--good)}
+.dot.off{background:var(--warn);box-shadow:0 0 9px var(--warn)}
+.dot.err{background:var(--bad);box-shadow:0 0 9px var(--bad)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;
 background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:15px;
 padding:12px 18px;border-radius:13px;box-shadow:0 8px 22px rgba(0,0,0,var(--glowA));transition:.18s;text-decoration:none}
@@ -178,7 +183,7 @@ display:grid;place-items:center;cursor:pointer;color:var(--muted);transition:.15
 .upbar{height:14px;border-radius:8px;background:var(--track);overflow:hidden;margin-top:10px}
 .upbar div{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--teal));transition:width .2s linear}
 .uplog{font-size:12.5px;line-height:1.6;color:var(--muted);white-space:pre-wrap;margin-top:8px}
-.sqlbox{background:#0b0e1a;border:1px solid var(--line2);border-radius:12px;padding:12px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#c8d0ff;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
+.sqlbox{background:#0b0e1a;border:1px solid var(--line2);border-radius:12px;padding:12px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#c8d0ff;white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:auto}
 .steps{counter-reset:s;margin:8px 0 0;padding:0;list-style:none}
 .steps li{counter-increment:s;position:relative;padding:6px 0 6px 30px;font-size:13.5px;color:var(--muted)}
 .steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:20px;height:20px;border-radius:6px;background:var(--accent-a);color:var(--accent);font-weight:800;font-size:11px;display:grid;place-items:center}
@@ -335,15 +340,52 @@ if(f)f.style.display='grid';
 </script>
 <script>
 'use strict';
-const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok';
-const BUILD='09.12-4';
+const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1';
+const BUILD='10.12-cloud';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
+const TBL='theory_items';
 const FILE_MAX=30*1024*1024;
 const QUOTA_MB=1024;
-const POLICY_SQL="create policy \"theory anon insert\" on storage.objects\n  for insert to anon with check (bucket_id = 'theory');\n\ncreate policy \"theory anon select\" on storage.objects\n  for select to anon using (bucket_id = 'theory');\n\ncreate policy \"theory anon update\" on storage.objects\n  for update to anon using (bucket_id = 'theory');\n\ncreate policy \"theory anon delete\" on storage.objects\n  for delete to anon using (bucket_id = 'theory');";
-const SQL_URL='https://supabase.com/dashboard/project/yigidqcksaakhbllbolh/sql/new?content='+encodeURIComponent(POLICY_SQL);
+const SETUP_SQL=[
+"create table if not exists public.theory_items(",
+"  id text primary key,",
+"  exam text default '',",
+"  topic text default '',",
+"  title text default '',",
+"  kind text default 'file',",
+"  storage text default 'cloud',",
+"  url text,",
+"  path text,",
+"  size bigint default 0,",
+"  ext text,",
+"  mime text,",
+"  added date default current_date,",
+"  grants text[] default '{}',",
+"  updated_at timestamptz default now());",
+"alter table public.theory_items enable row level security;",
+"drop policy if exists ti_sel on public.theory_items;",
+"create policy ti_sel on public.theory_items for select to anon using (true);",
+"drop policy if exists ti_ins on public.theory_items;",
+"create policy ti_ins on public.theory_items for insert to anon with check (true);",
+"drop policy if exists ti_upd on public.theory_items;",
+"create policy ti_upd on public.theory_items for update to anon using (true) with check (true);",
+"drop policy if exists ti_del on public.theory_items;",
+"create policy ti_del on public.theory_items for delete to anon using (true);",
+"do $$ begin",
+"  alter publication supabase_realtime add table public.theory_items;",
+"exception when duplicate_object then null; when undefined_object then null; end $$;",
+"drop policy if exists \"theory anon insert\" on storage.objects;",
+"create policy \"theory anon insert\" on storage.objects for insert to anon with check (bucket_id = 'theory');",
+"drop policy if exists \"theory anon select\" on storage.objects;",
+"create policy \"theory anon select\" on storage.objects for select to anon using (bucket_id = 'theory');",
+"drop policy if exists \"theory anon update\" on storage.objects;",
+"create policy \"theory anon update\" on storage.objects for update to anon using (bucket_id = 'theory');",
+"drop policy if exists \"theory anon delete\" on storage.objects;",
+"create policy \"theory anon delete\" on storage.objects for delete to anon using (bucket_id = 'theory');"
+].join('\n');
+const SQL_URL='https://supabase.com/dashboard/project/yigidqcksaakhbllbolh/sql/new?content='+encodeURIComponent(SETUP_SQL);
 const EXAMS=['','ОГЭ','ЕГЭ база','ЕГЭ профиль'];
 const EXKEY={'ОГЭ':'oge','ЕГЭ база':'base','ЕГЭ профиль':'prof','':'none'};
 const DEF_LESSONS={'ОГЭ':2,'ЕГЭ база':4,'ЕГЭ профиль':5,'':2};
@@ -416,6 +458,8 @@ send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
 clip:'<path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
 cloud:'<path d="M17.5 19a4.5 4.5 0 0 0 .42-8.98 7 7 0 0 0-13.6 1.9A4 4 0 0 0 6 19Z"/><path d="M12 13v8"/><path d="m8.5 16.5 3.5-3.5 3.5 3.5"/>',
 mob:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+sync:'<path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-7.5-4M3 12a9 9 0 0 1 9-9 9 9 0 0 1 7.5 4"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
 key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.5 12.5 8-8 3 3-2 2-2-2-2 2 2 2-3 3"/>',
 copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
 right:'<path d="m9 18 6-6-6-6"/>',
@@ -447,9 +491,12 @@ const mb=x=>(Math.round((x/1048576)*10)/10)+' МБ';
 const parseNum=t=>{const n=parseFloat(String(t||'').trim().replace(',','.').replace(/\s/g,''));return isNaN(n)?0:n};
 const numText=x=>{x=Number(x)||0;return x===0?'':String(x)};
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2);
+const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')};
 const cloudOK=()=>{try{return localStorage.getItem(LSOK)==='1'}catch(e){return false}};
 const setCloudOK=v=>{try{v?localStorage.setItem(LSOK,'1'):localStorage.removeItem(LSOK)}catch(e){}};
-let uploadXHR=null,pendUpload=null,syncing=false,diagLog='';
+let LIB=[],ops=[],tombs=[],catErr='',lastSync=0,syncing=false,diagLog='',uploadXHR=null,rtSock=null,rtHeart=null,cloudChecking=false;
+try{const t=JSON.parse(localStorage.getItem(LST));if(Array.isArray(t))tombs=t}catch(e){}
+const saveTombs=()=>{try{localStorage.setItem(LST,JSON.stringify(tombs.slice(-200)))}catch(e){}};
 function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('tutorFiles',1);
 r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('f'))d.createObjectStore('f')};
 r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('IndexedDB недоступна'))})}
@@ -482,29 +529,51 @@ try{const r=await fetch(SUPA_URL+'/storage/v1/object/'+SUPA_BUCKET+'/'+path,{met
 }
 function supaPublic(path){return SUPA_URL+'/storage/v1/object/public/'+SUPA_BUCKET+'/'+path}
 const isRLS=e=>/row-level|policy|HTTP 40[013]/i.test(String(e&&e.message||e));
+const noTbl=e=>/PGRST205|42P01|Could not find the table|does not exist|schema cache/i.test(String(e&&e.message||e));
 function uploadHint(e){
 const m=String(e&&e.message||e);
+if(noTbl(e))return 'Таблица каталога не создана. Выполни SQL из карточки настройки (один раз).';
 if(/ОТМЕНЕНО/.test(m))return 'Загрузка отменена тобой.';
 if(isRLS(e))return 'Облако не разрешает запись. Нажми «Открыть Supabase с запросом» → Run (один раз). Файл уйдёт сам.';
 if(/HTTP 404/.test(m))return 'Бакет theory не найден — создай его в Supabase → Storage (Public).';
 if(/HTTP 413/.test(m))return 'Файл больше лимита бакета — сожми PDF.';
 if(/HTTP 5\d\d/.test(m))return 'Ошибка Supabase. Проверь, не на паузе ли проект (Restore в дашборде).';
-if(/СЕРВЕР НЕ ОТВЕТИЛ/.test(m))return 'Нет ответа от сервера: проект на паузе, слабый LTE или превью-песочница режет запрос. Открой приложение по ссылке в Safari — файл уйдёт автоматически.';
+if(/СЕРВЕР НЕ ОТВЕТИЛ|Failed to fetch|Load failed/i.test(m))return 'Нет ответа от сервера: проект на паузе, слабый LTE или Private Relay. Запись сохранена и уйдёт автоматически.';
 if(/ТАЙМАУТ/.test(m))return 'Не успело за 5 минут — нужен Wi-Fi. Повторим автоматически.';
 return 'Файл сохранён в телефоне и уйдёт в облако автоматически.';
 }
+const rH=x=>Object.assign({'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},x||{});
+async function rErr(r){let m='';try{const j=await r.json();m=j.message||j.hint||j.error||''}catch(e){}return 'HTTP '+r.status+(m?' · '+String(m).slice(0,160):'')}
+async function catList(){
+const r=await fetch(SUPA_URL+'/rest/v1/'+TBL+'?select=*&order=added.asc,title.asc',{headers:rH()});
+if(!r.ok)throw new Error(await rErr(r));
+return await r.json();
+}
+async function catUp(rows){
+const r=await fetch(SUPA_URL+'/rest/v1/'+TBL,{method:'POST',headers:rH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
+if(!r.ok)throw new Error(await rErr(r));
+}
+async function catDel(id){
+const r=await fetch(SUPA_URL+'/rest/v1/'+TBL+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:rH({'Prefer':'return=minimal'})});
+if(!r.ok&&r.status!==404)throw new Error(await rErr(r));
+}
+const rowOf=m=>({id:m.id,exam:m.exam||'',topic:m.topic||'',title:m.title||'',kind:m.kind||'file',storage:m.storage||'cloud',
+url:m.url||null,path:m.path||null,size:m.size||0,ext:m.ext||null,mime:m.mime||null,added:m.added||today(),
+grants:Array.isArray(m.grants)?m.grants:[],updated_at:new Date().toISOString()});
+const norm=r=>({id:r.id,exam:r.exam||'',topic:r.topic||'',title:r.title||'',kind:r.kind||'file',storage:r.storage||'cloud',
+url:r.url||'',path:r.path||'',size:Number(r.size)||0,ext:r.ext||'',mime:r.mime||'',added:r.added||today(),
+grants:Array.isArray(r.grants)?r.grants:[]});
 async function cloudProbe(){
 const p='test/'+uid()+'.txt';
 try{await supaUpload(p,new Blob(['ok'],{type:'text/plain'}),'text/plain',null);await supaDelete(p);setCloudOK(true);return true}
 catch(e){if(isRLS(e))setCloudOK(false);return false}
 }
-let cloudChecking=false;
 async function checkCloudOnce(){
 if(cloudOK()||cloudChecking)return;
 cloudChecking=true;
 const ok=await cloudProbe();
 cloudChecking=false;
-if(ok){renderAll();toast('Облако подключено — запись разрешена')}
+if(ok){softRender();toast('Облако подключено — запись разрешена')}
 }
 async function hardRefresh(){
 try{
@@ -514,19 +583,85 @@ if(window.caches){const ks=await caches.keys();for(const k of ks){try{await cach
 location.replace(location.pathname+'?v='+Date.now());
 }
 async function cloudDiag(out){
-out('1/3 Проверяю сеть…');
-if(!navigator.onLine){out('1/3 Телефон офлайн.');return}
-try{const r=await fetch(SUPA_URL+'/storage/v1/object/public/'+SUPA_BUCKET+'/__ping__');out('1/3 Облако ответило (HTTP '+r.status+') — адрес и проект живы.')}
-catch(e){out('1/3 Облако НЕ ответило: '+e.message);out('→ Проект на паузе (Restore) или сеть режет запрос. Открой в Safari.');return}
-out('2/3 Пробная запись…');
-if(await cloudProbe()){out('2/3 Запись работает ✔');out('3/3 Всё готово — грузи PDF.')}
-else{out('2/3 Запись запрещена (RLS).');out('→ Нажми «Открыть Supabase с запросом» → Run. Дальше всё само.')}
+out('1/4 Проверяю сеть…');
+if(!navigator.onLine){out('1/4 Телефон офлайн.');return}
+try{const r=await fetch(SUPA_URL+'/storage/v1/object/public/'+SUPA_BUCKET+'/__ping__');out('1/4 Облако ответило (HTTP '+r.status+') — проект жив.')}
+catch(e){out('1/4 Облако НЕ ответило: '+e.message);out('→ Проект на паузе (Restore) или сеть режет запрос.');return}
+out('2/4 Пробная запись файла…');
+out(await cloudProbe()?'2/4 Запись файлов работает ✔':'2/4 Запись файлов запрещена → выполни SQL настройки.');
+out('3/4 Каталог в базе…');
+try{const rows=await catList();out('3/4 Таблица '+TBL+' на месте, записей: '+rows.length+' ✔')}
+catch(e){out('3/4 Каталог недоступен: '+e.message);out('→ '+uploadHint(e));return}
+out('4/4 Готово: библиотека общая для всех устройств.');
 }
-function libUsed(){return (DB.library||[]).filter(m=>m.storage!=='local').reduce((n,m)=>n+(m.size||0),0)}
-function localUsed(){return (DB.library||[]).filter(m=>m.storage==='local').reduce((n,m)=>n+(m.size||0),0)}
-function localCount(){return (DB.library||[]).filter(m=>m.storage==='local').length}
-function grantedCount(s){return (DB.library||[]).filter(m=>(s.grants||[]).indexOf(m.id)>=0).length}
-function matsOfLib(exam,topic){return (DB.library||[]).filter(m=>m.exam===exam&&m.topic===topic)}
+function queueOp(m){const i=ops.findIndex(o=>o.id===m.id&&o.t==='up');if(i>=0)ops.splice(i,1);ops.push({t:'up',id:m.id,row:rowOf(m)})}
+function queueDel(id){ops=ops.filter(o=>o.id!==id);ops.push({t:'del',id});if(tombs.indexOf(id)<0)tombs.push(id);saveTombs()}
+const sig=a=>JSON.stringify(a.map(m=>[m.id,m.storage,m.title,m.size,(m.grants||[]).join('|')]));
+function paintSync(){
+const el=$('#syncLine');if(!el)return;
+const dot=catErr==='table'?'err':(catErr?'off':(lastSync?'on':''));
+const txt=catErr==='table'?'каталог не создан — выполни SQL ниже'
+:(catErr?'нет связи: '+catErr+' · показана локальная копия'
+:(lastSync?'синхронизировано '+hhmm(lastSync)+(rtSock?' · realtime':' · авто 6 с'):'подключение…'));
+el.innerHTML='<span class="dot '+dot+(syncing?' pulse':'')+'"></span><span>'+esc(txt)+'</span>';
+}
+function softRender(){if(UI.modal||UI.drawer){paintSync();return}renderAll()}
+async function syncCatalog(force){
+if(syncing)return;
+if(!force&&!navigator.onLine)return;
+syncing=true;paintSync();
+try{
+for(let i=0;i<ops.length;i++){
+const o=ops[i];
+try{
+if(o.t==='del'){await catDel(o.id);tombs=tombs.filter(t=>t!==o.id);saveTombs()}
+else await catUp([o.row]);
+ops.splice(i,1);i--;
+}catch(e){if(noTbl(e)){catErr='table';syncing=false;softRender();return}break}
+}
+const rows=await catList();
+const blobs={};LIB.forEach(m=>{if(m.blobKey)blobs[m.id]=m.blobKey});
+const map=new Map();
+rows.forEach(r=>{
+if(tombs.indexOf(r.id)>=0)return;
+const m=norm(r);
+if(blobs[m.id]&&m.storage==='pending')m.blobKey=blobs[m.id];
+map.set(m.id,m);
+});
+LIB.forEach(m=>{if(!map.has(m.id)&&tombs.indexOf(m.id)<0){map.set(m.id,m);queueOp(m)}});
+const next=[...map.values()].sort((a,b)=>String(a.added).localeCompare(String(b.added))||String(a.title).localeCompare(String(b.title),'ru'));
+const changed=sig(next)!==sig(LIB);
+LIB=next;catErr='';lastSync=Date.now();save();
+syncing=false;
+if(changed)softRender();else paintSync();
+return;
+}catch(e){
+catErr=noTbl(e)?'table':String(e&&e.message||'сеть');
+}
+syncing=false;paintSync();
+if(catErr==='table')softRender();
+}
+function startRT(){
+if(rtSock)return;
+try{
+const ws=new WebSocket(SUPA_URL.replace('https://','wss://')+'/realtime/v1/websocket?apikey='+SUPA_KEY+'&vsn=1.0.0');
+rtSock=ws;let ref=1;
+ws.onopen=()=>{
+try{ws.send(JSON.stringify({topic:'realtime:'+TBL,event:'phx_join',payload:{config:{postgres_changes:[{event:'*',schema:'public',table:TBL}]},access_token:SUPA_KEY},ref:String(ref++)}))}catch(e){}
+clearInterval(rtHeart);
+rtHeart=setInterval(()=>{try{ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(ref++)}))}catch(e){}},25000);
+paintSync();
+};
+ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='postgres_changes')syncCatalog(true)}catch(err){}};
+ws.onclose=()=>{clearInterval(rtHeart);rtHeart=null;rtSock=null;paintSync();setTimeout(startRT,15000)};
+ws.onerror=()=>{try{ws.close()}catch(e){}};
+}catch(e){rtSock=null}
+}
+const libUsed=()=>LIB.filter(m=>m.storage==='cloud').reduce((n,m)=>n+(m.size||0),0);
+const pendList=()=>LIB.filter(m=>m.storage==='pending');
+const mineList=()=>pendList().filter(m=>m.blobKey);
+function grantedCount(s){return LIB.filter(m=>(m.grants||[]).indexOf(s.fio)>=0).length}
+function matsOfLib(exam,topic){return LIB.filter(m=>m.exam===exam&&m.topic===topic)}
 function tplNames(exam){return (TPL[exam]||[]).map(e=>typeof e==='string'?e:e.n)}
 const KEYMAP={V:['Всеволод'],Va:['Варвара'],M:['Марк'],NA:['Настя','Артемий'],B:['Богдан'],A:['Алина'],Vo:['Вова'],D:['Даша']};
 const LEDGER=[
@@ -792,7 +927,12 @@ return {order:[],students,payments,library:[]};
 function migrateAll(){
 if(!Array.isArray(DB.payments))DB.payments=[];
 if(!Array.isArray(DB.library))DB.library=[];
-DB.library.forEach(m=>{if(!m.storage)m.storage=m.kind==='link'?'link':(m.path?'cloud':'local')});
+DB.library.forEach(m=>{
+if(!m.storage)m.storage=m.kind==='link'?'link':(m.path?'cloud':'pending');
+if(m.storage==='local')m.storage='pending';
+if(!m.added)m.added=today();
+if(!Array.isArray(m.grants))m.grants=DB.students.filter(s=>(s.grants||[]).indexOf(m.id)>=0).map(s=>s.fio);
+});
 (DB.students||[]).forEach(s=>{
 s.schedule=migrateSchedule(s.schedule);
 if(s.startDate==null)s.startDate='';
@@ -817,17 +957,19 @@ let S=(()=>{try{const v=JSON.parse(localStorage.getItem(LSU));if(v&&v.theme)retu
 function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.students))return d}catch(e){}return null}
 let DB=loadDB()||seed();
 migrateAll();
+LIB=DB.library.slice();
+LIB.forEach(m=>{if(tombs.indexOf(m.id)<0)queueOp(m)});
 let VIEWS=(()=>{try{const v=JSON.parse(localStorage.getItem(LSV));return Array.isArray(v)?v:[]}catch(e){return[]}})();
 const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',stf:'active',sort:'name',q:'',bulk:false,sel:new Set(),exp:new Set(),libExam:'ОГЭ',libTopic:null};
 const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null;
 function syncOrder(){DB.order=(DB.order||[]).filter(id=>DB.students.some(s=>s.id===id));DB.students.forEach(s=>{if(DB.order.indexOf(s.id)<0)DB.order.push(s.id)})}
 syncOrder();
-function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}dailyBackup()}
+function save(){DB.library=LIB.slice();try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}dailyBackup()}
 function dailyBackup(){try{localStorage.setItem(LSB+today(),JSON.stringify({t:Date.now(),data:DB}));
 const ks=Object.keys(localStorage).filter(k=>k.indexOf(LSB)===0).sort();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}}
 function saveViews(){try{localStorage.setItem(LSV,JSON.stringify(VIEWS))}catch(e){}}
 function snapshot(){UNDO.push(JSON.stringify(DB));if(UNDO.length>10)UNDO.shift()}
-function undo(){if(!UNDO.length)return;DB=JSON.parse(UNDO.pop());migrateAll();syncOrder();save();UI.toast=null;renderAll();toast('Восстановлено',false)}
+function undo(){if(!UNDO.length)return;DB=JSON.parse(UNDO.pop());migrateAll();LIB=DB.library.slice();syncOrder();save();UI.toast=null;renderAll();toast('Восстановлено',false)}
 function toast(msg,undoable){UI.toast={msg,undoable:!!undoable};clearTimeout(toastTimer);toastTimer=setTimeout(()=>{UI.toast=null;renderOverlays()},6000);renderOverlays()}
 const getS=id=>DB.students.find(s=>s.id===id);
 const namesOf=p=>(p.students||[]).map(id=>{const s=getS(id);return s?s.fio:'?'}).join(' + ');
@@ -895,6 +1037,7 @@ else if(UI.view==='debts')a.innerHTML=vDebts();
 else if(UI.view==='ui')a.innerHTML=vUI();
 else a.innerHTML=vData();
 if(UI.view==='home'){renderList();animateNums()}
+if(UI.view==='library'||UI.view==='data')paintSync();
 renderOverlays();
 applyUI();
 }
@@ -957,26 +1100,30 @@ return '<div class="item ex-'+k+'"><span class="avatar sm">'+esc(initials(s.fio)
 +'</span></div>';
 }
 function cloudSetupCard(){
-if(cloudOK()&&!localCount())return '';
-return '<div class="card" style="border-color:var(--warn)"><div class="row">'+icon('key',18)+'<b>Разрешить запись в облако — один раз</b></div>'
+if(catErr!=='table'&&cloudOK())return '';
+return '<div class="card" style="border-color:var(--warn)"><div class="row">'+icon('key',18)+'<b>Подключить общий каталог — один раз</b></div>'
++'<div class="muted" style="margin:6px 0 0">Запрос создаёт таблицу теории в Supabase, права доступа и realtime. После этого библиотека, доступы учеников и очередь станут общими для всех телефонов.</div>'
 +'<ol class="steps"><li>Кнопка ниже откроет Supabase с уже вставленным запросом.</li><li>Нажми <b>Run</b> (или Ctrl+Enter) — появится Success.</li>'
-+'<li>Вернись в приложение: файлы улетят сами, карточка исчезнет.</li></ol>'
++'<li>Вернись в приложение: каталог синхронизируется сам, карточка исчезнет.</li></ol>'
 +'<a class="btn block" target="_blank" rel="noopener" data-action="lib-open-sql" href="'+SQL_URL+'">'+icon('key',16)+'Открыть Supabase с запросом</a>'
 +'<button class="btn small ghost block" data-action="lib-copy-sql">'+icon('copy',15)+'Скопировать SQL вручную</button>'
-+'<div class="sqlbox">'+esc(POLICY_SQL)+'</div></div>';
++'<div class="sqlbox">'+esc(SETUP_SQL)+'</div></div>';
 }
 function vLibrary(){
-const used=libUsed(),loc=localUsed();
+const used=libUsed(),pd=pendList(),mine=mineList();
 const pct=Math.min(100,Math.round(100*used/(QUOTA_MB*1048576)));
-let h='<div class="top"><h1 class="row">'+icon('book',22)+'Теория</h1></div>'
-+'<div class="card"><div class="row">'+icon('cloud',18)+'<b>Облако: занято '+mb(used)+' из '+QUOTA_MB+' МБ</b>'
-+(cloudOK()?'<span class="st cloud" style="margin-left:auto">'+icon('check',12)+'подключено</span>':'')+'</div>'
+let h='<div class="top"><h1 class="row">'+icon('book',22)+'Теория</h1><span class="muted">'+LIB.length+' материалов</span></div>'
++'<div class="card"><div class="row">'+icon('db',18)+'<b>Общий каталог · '+mb(used)+' из '+QUOTA_MB+' МБ</b>'
++(catErr==='table'?'<span class="st local" style="margin-left:auto">нужна настройка</span>':'<span class="st cloud" style="margin-left:auto">'+icon('check',12)+'в облаке</span>')+'</div>'
 +'<div class="pbar" style="margin-top:8px"><div style="width:'+pct+'%"></div></div>'
-+(loc>0?'<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><span class="st local'+(syncing?' pulse':'')+'">'+icon('mob',12)+'в очереди '+mb(loc)+' · '+localCount()+' шт.</span>'
-+'<button class="btn small green" style="margin:0" data-action="lib-push-all">Отправить сейчас</button></div>':'')
-+'<div class="muted" style="margin-top:6px">Файлы до 30 МБ уходят в облако и открываются с любого телефона. Ссылки — без лимита.</div>'
-+'<button class="btn small ghost block" data-action="lib-diag">'+icon('shield',15)+'Проверить связь с облаком</button>'
-+'<button class="btn small warn block" data-action="hard-refresh">'+icon('undo',15)+'Обновить приложение (сброс кэша)</button>'
++'<div class="row" id="syncLine" style="margin-top:9px;gap:8px;font-size:12.5px;color:var(--muted)"></div>'
++(pd.length?'<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><span class="st local'+(syncing?' pulse':'')+'">'+icon('clock',12)+'ждут файл: '+pd.length+'</span>'
++(mine.length?'<button class="btn small green" style="margin:0" data-action="lib-push-all">Отправить '+mine.length+' файл(ов)</button>':'<span class="muted">файл на другом устройстве</span>')+'</div>':'')
++'<div class="muted" style="margin-top:6px">Каталог и доступы живут в Supabase — одинаковы на всех телефонах. Файлы до 30 МБ, ссылки без лимита.</div>'
++'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'
++'<button class="btn small ghost" style="margin:0" data-action="lib-sync">'+icon('sync',15)+'Обновить сейчас</button>'
++'<button class="btn small ghost" style="margin:0" data-action="lib-diag">'+icon('shield',15)+'Диагностика</button>'
++'<button class="btn small warn" style="margin:0" data-action="hard-refresh">'+icon('undo',15)+'Сброс кэша</button></div>'
 +'<div class="muted" style="margin-top:6px">Сборка: '+BUILD+'</div>'
 +'<div class="uplog" id="libPageLog">'+esc(diagLog)+'</div></div>'
 +cloudSetupCard()
@@ -995,13 +1142,17 @@ const list=matsOfLib(UI.libExam,UI.libTopic);
 h+='<div class="top" style="margin-top:8px"><h2 style="margin:0">'+esc(UI.libTopic)+'</h2><button class="btn small ghost" data-action="lib-back">'+icon('left',15)+'К темам</button></div>'
 +'<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="btn small" data-action="lib-add-file">'+icon('cloud',15)+'Загрузить файл</button>'
 +'<button class="btn small ghost" data-action="lib-add-link">'+icon('clip',15)+'Добавить ссылку</button></div>'
-+'<div class="card listcard">'+(list.length?list.map(m=>'<div class="item"><span class="main" data-action="lib-open" data-lid="'+m.id+'">'
-+'<b>'+esc(m.title)+'</b><div class="row" style="gap:6px;margin-top:3px;flex-wrap:wrap">'
-+(m.kind==='link'?'<span class="st cloud">ссылка</span>':m.storage==='local'?'<span class="st local">'+icon('clock',12)+'в очереди</span>':'<span class="st cloud">'+icon('cloud',12)+'облако</span>')
-+'<span class="muted">'+(m.size?mb(m.size):'')+' · открыто: '+DB.students.filter(s=>(s.grants||[]).indexOf(m.id)>=0).length+'</span></div></span>'
-+(m.storage==='local'?'<button class="iconbtn okb" data-action="lib-push" data-lid="'+m.id+'" aria-label="В облако">'+icon('cloud',15)+'</button>':'')
-+'<button class="iconbtn" data-action="lib-open" data-lid="'+m.id+'">'+icon('right',15)+'</button>'
-+'<span class="del" data-action="lib-del" data-lid="'+m.id+'">'+icon('trash',16)+'</span></div>').join('')
++'<div class="card listcard">'+(list.length?list.map(m=>{
+const badge=m.kind==='link'?'<span class="st cloud">ссылка</span>'
+:(m.storage==='cloud'?'<span class="st cloud">'+icon('cloud',12)+'облако</span>'
+:(m.blobKey?'<span class="st local">'+icon('clock',12)+'в очереди</span>':'<span class="st wait">'+icon('clock',12)+'ждёт файл</span>'));
+return '<div class="item"><span class="main" data-action="lib-open" data-lid="'+m.id+'">'
++'<b>'+esc(m.title)+'</b><div class="row" style="gap:6px;margin-top:3px;flex-wrap:wrap">'+badge
++'<span class="muted">'+(m.size?mb(m.size):'')+' · открыто: '+(m.grants||[]).length+'</span></div></span>'
++(m.storage==='pending'&&m.blobKey?'<button class="iconbtn okb" data-action="lib-push" data-lid="'+m.id+'" aria-label="В облако">'+icon('cloud',15)+'</button>':'')
++(m.storage!=='pending'?'<button class="iconbtn" data-action="lib-open" data-lid="'+m.id+'">'+icon('right',15)+'</button>':'')
++'<span class="del" data-action="lib-del" data-lid="'+m.id+'">'+icon('trash',16)+'</span></div>';
+}).join('')
 :'<div class="item muted">Пока пусто — загрузи PDF или добавь ссылку.</div>')+'</div>';
 }
 return h;
@@ -1009,14 +1160,13 @@ return h;
 function vAccess(){
 const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
 let h='<div class="top"><h1 class="row">'+icon('shield',22)+'Доступ: '+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-lib">'+icon('left',15)+'В теорию</button></div>'
-+'<div class="muted" style="margin:0 2px 8px">Галочка = материал открыт ученику. Снял — доступ закрыт.</div>';
-const lib=DB.library||[];
-if(!lib.length)h+='<div class="card empty"><div class="big">'+icon('book',44)+'</div><b>Библиотека пуста</b><div class="muted" style="margin:6px 0 12px">Сначала загрузи материалы во вкладке «Теория».</div></div>';
++'<div class="muted" style="margin:0 2px 8px">Галочка открывает материал ученику на любом его устройстве. Доступы хранятся в облаке.</div>';
+if(!LIB.length)h+='<div class="card empty"><div class="big">'+icon('book',44)+'</div><b>Библиотека пуста</b><div class="muted" style="margin:6px 0 12px">Сначала загрузи материалы во вкладке «Теория».</div></div>';
 ['ОГЭ','ЕГЭ база','ЕГЭ профиль'].forEach(ex=>{
-const items=lib.filter(m=>m.exam===ex);
+const items=LIB.filter(m=>m.exam===ex);
 if(!items.length)return;
 h+='<h2>'+ex+'</h2><div class="card listcard">'+items.map(m=>{
-const on=(s.grants||[]).indexOf(m.id)>=0;
+const on=(m.grants||[]).indexOf(s.fio)>=0;
 return '<div class="item"><span class="check '+(on?'done':'todo')+'" data-action="access-toggle" data-lid="'+m.id+'">'+icon(on?'checkcircle':'circle',22)+'</span>'
 +'<span class="main" data-action="access-toggle" data-lid="'+m.id+'"><b style="font-weight:'+(on?700:500)+'">'+esc(m.title)+'</b>'
 +'<div class="muted">'+esc(m.topic)+' · '+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span></div>';
@@ -1176,7 +1326,7 @@ return '<div class="card scard ex-'+k+'" style="animation-delay:'+Math.min(idx*0
 +(UI.bulk?'<span class="selbox'+(UI.sel.has(s.id)?' on':'')+'">'+(UI.sel.has(s.id)?icon('check',14):'')+'</span>':'')
 +'<span class="avatar">'+esc(initials(s.fio))+'</span>'
 +'<span class="main"><span class="name">'+esc(s.fio)+'</span>'
-+'<span class="sub" style="display:block">'+s.grade+' класс · темы '+t.d+'/'+t.t+' · проведено '+l.hours+' ч</span>'
++'<span class="sub" style="display:block">'+s.grade+' класс · темы '+t.d+'/'+t.t+' · проведено '+l.hours+' ч · теория '+grantedCount(s)+'</span>'
 +'<span class="pbar" style="display:block"><div style="width:'+t.p+'%"></div></span></span>'
 +'<span class="right">'+(st!=='active'?'<span class="badge '+(st==='pause'?'pause':'done')+'"><i></i>'+STATUS_LABEL[st]+'</span>':'')
 +'<span class="badge'+(s.exam?'':' grade')+'"><i></i>'+(s.exam?esc(s.exam):s.grade+' кл.')+'</span>'
@@ -1270,17 +1420,22 @@ const ks=Object.keys(localStorage).filter(k=>k.indexOf(LSB)===0).sort().reverse(
 const rows=ks.map(k=>{let n=0;try{n=JSON.parse(localStorage.getItem(k)).data.students.length}catch(e){}
 return '<div class="item"><span class="main"><b class="num">'+ruDate(k.slice(LSB.length))+'</b> <span class="muted">учеников: '+n+'</span></span><button class="btn small ghost" data-action="restore" data-key="'+esc(k)+'">'+icon('undo',14)+'Восстановить</button></div>'}).join('');
 return '<div class="top"><h1 class="row">'+icon('shield',22)+'Данные и копии</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
-+'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('cloud',16)+'<b>Хранилище теории</b></div>'
-+'<div class="muted">Занято '+mb(libUsed())+' из '+QUOTA_MB+' МБ. Файлы до 30 МБ.'+(localCount()?' В очереди: '+localCount()+' файл(ов).':'')+'</div></div>'
++'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('db',16)+'<b>Общий каталог теории</b></div>'
++'<div class="muted">Материалов: '+LIB.length+' · файлов в облаке '+mb(libUsed())+' из '+QUOTA_MB+' МБ'+(pendList().length?' · ждут файл: '+pendList().length:'')+'.</div>'
++'<div class="row" id="syncLine" style="margin-top:8px;gap:8px;font-size:12.5px;color:var(--muted)"></div>'
++'<div class="muted" style="margin-top:6px">Каталог, доступы и очередь хранятся в Supabase — одинаковы на всех устройствах, экспорт не нужен.</div>'
++'<button class="btn block ghost" data-action="nav-lib">'+icon('book',16)+'Открыть теорию</button></div>'
 +'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('cal',16)+'<b>Календарь iPhone</b></div>'
 +'<button class="btn block green" data-action="export-ics">'+icon('export',16)+'Экспорт расписания (.ics)</button></div>'
-+'<div class="card"><b>Экспорт</b>'
++'<div class="card"><b>Экспорт учеников и занятий</b>'
++'<div class="muted" style="margin:4px 0 10px">Копия ляжет в «Файлы» — перенос на другой телефон.</div>'
 +'<button class="btn block" data-action="export-json">'+icon('export',16)+'Экспорт JSON (вся база)</button>'
 +'<button class="btn block green" data-action="export-csv">'+icon('export',16)+'Экспорт CSV для Excel</button></div>'
 +'<div class="card"><b>Импорт</b>'
 +'<button class="btn block ghost" data-action="import-trigger">'+icon('import',16)+'Импорт JSON</button></div>'
 +'<h2>Автобэкапы (7 дней)</h2><div class="card listcard">'+(rows||'<div class="item muted">Копий пока нет.</div>')+'</div>'
 +'<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Опасная зона</b>'
++'<div class="muted" style="margin:4px 0 10px">Очистка удалит учеников и занятия на этом телефоне. Общий каталог теории в облаке не тронется.</div>'
 +'<button class="btn block danger" data-action="wipe">'+icon('trash',16)+'Очистить всё</button></div>';
 }
 function renderOverlays(){
@@ -1295,7 +1450,7 @@ if(s.rate)info+='<div class="inforow">'+icon('wallet',16)+'<span>Ставка: <
 if((s.schedule||[]).length)info+='<div class="inforow">'+icon('clock',16)+'<span>'+(s.schedule||[]).map(sl=>'<span class="badge sch"><i></i>'+esc(sl.day)+' '+esc(sl.from)+'–'+esc(sl.to)+'</span>').join(' ')+' <b>'+a.lpw+' зан/нед</b></span></div>';
 info+='<div class="inforow">'+icon('target',16)+'<span>Начало: <b>'+(ruDate(s.startDate)||'—')+'</b> · '+targetLabel(s)+': <b>'+ruDate(a.target)+'</b></span></div>';
 info+='<div class="inforow">'+icon('wallet',16)+'<span>Внесено: <b>'+money(paidIn(s))+'</b> · проведено на <b>'+money(l.cost)+'</b></span></div>';
-info+='<div class="inforow">'+icon('book',16)+'<span>Теории открыто: <b>'+grantedCount(s)+'</b></span></div>';
+info+='<div class="inforow">'+icon('book',16)+'<span>Теории открыто: <b>'+grantedCount(s)+'</b> материалов</span></div>';
 if(st!=='active')info+='<div class="inforow">'+icon('pause',16)+'<span>Статус: <b>'+STATUS_LABEL[st]+'</b></span></div>';
 if(s.goal)info+='<div class="inforow">'+icon('target',16)+'<span>'+esc(s.goal)+'</span></div>';
 if(s.notes)info+='<div class="inforow">'+icon('note',16)+'<span class="notes">'+esc(s.notes)+'</span></div>';
@@ -1340,11 +1495,7 @@ return '<div class="top"><h2 style="margin:0" class="row">'+icon('cloud',18)+'М
 +(kind==='file'
 ?'<div id="upWrap" style="display:none"><div class="upbar"><div id="upBar"></div></div>'
 +'<div class="muted" id="upTxt" style="margin-top:6px">0%</div>'
-+'<button type="button" class="btn small ghost block" data-action="lib-cancel-upload">Отменить загрузку</button></div>'
-+'<div id="upWait" style="display:none"><div class="verdict warn" style="margin:10px 0 6px">Файл сохранён в телефоне и стоит в очереди. Разреши запись один раз — он улетит сам.</div>'
-+'<a class="btn block" target="_blank" rel="noopener" data-action="lib-open-sql" href="'+SQL_URL+'">'+icon('key',16)+'Открыть Supabase → Run</a>'
-+'<div class="muted pulse">Жду разрешение…</div></div>'
-+'<button type="button" class="btn small ghost block" data-action="lib-diag-modal">'+icon('shield',15)+'Проверить связь с облаком</button>':'')
++'<button type="button" class="btn small ghost block" data-action="lib-cancel-upload">Отменить загрузку</button></div>':'')
 +'<div class="uplog" id="libModalLog"></div></form>';
 }
 function mReport(){
@@ -1429,56 +1580,35 @@ if(l.status!=='plan')return;
 const sd=new Date(l.date+'T'+(l.time||'16:00')+':00');
 const ed2=new Date(sd.getTime()+(Number(l.duration)||1)*3600000);
 L.push('BEGIN:VEVENT','UID:'+(l.id||uid())+'@tutor','DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(sd),'DTEND:'+fmt(ed2),
-'SUMMARY:'+icsEscape('Репетитор: '+s.fio),'END:VEVENT');
+'SUMMARY:'+icsEscape('Репетитор: '+s.fio),'DESCRIPTION:'+icsEscape((l.topic||'занятие')+' · '+money(l.amount)),'END:VEVENT');
 });
 });
 L.push('END:VCALENDAR');
 return L.join('\r\n');
 }
 async function openMaterial(m){
-if(m.kind==='link'||m.storage!=='local'){window.open(m.url,'_blank');return}
+if(m.kind==='link'||m.storage==='cloud'){window.open(m.url,'_blank');return}
+if(m.blobKey){
 try{
 const b=await idbGet(m.blobKey);
-if(!b){toast('Файл не найден в памяти телефона');return}
-const u=URL.createObjectURL(b);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),120000);
-}catch(e){toast('Не удалось открыть: '+e.message)}
+if(b){const u=URL.createObjectURL(b);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),120000);return}
+}catch(e){}
+}
+toast('Файл ещё не загружен — он на другом устройстве');
 }
 async function pushOne(m,silent){
 let b=null;try{b=await idbGet(m.blobKey)}catch(e){}
 if(!b){if(!silent)toast('Файл не найден в памяти телефона');return false}
 const path=EXKEY[m.exam]+'/'+uid()+(m.ext||'.pdf');
 try{
-await supaUpload(path,b,b.type||'application/octet-stream',null);
-m.storage='cloud';m.url=supaPublic(path);m.path=path;
-const k=m.blobKey;delete m.blobKey;save();await idbDel(k);
-if(pendUpload&&pendUpload.meta.id===m.id)pendUpload=null;
+await supaUpload(path,b,b.type||m.mime||'application/octet-stream',null);
+m.storage='cloud';m.url=supaPublic(path);m.path=path;m.mime=b.type||m.mime||'';
+const k=m.blobKey;delete m.blobKey;
+queueOp(m);save();await idbDel(k);
 if(!silent){renderAll();toast('В облаке: '+m.title)}
+syncCatalog(true);
 return true;
 }catch(e){if(!silent)toast('Облако: '+e.message);return false}
-}
-async function autoSyncCloud(force){
-if(syncing)return;
-if(!pendUpload&&!localCount())return;
-if(!force&&!navigator.onLine)return;
-syncing=true;
-const ok=await cloudProbe();
-if(!ok){syncing=false;return}
-let sent=0;
-if(pendUpload){
-const m=pendUpload.meta,f=pendUpload.file,path=EXKEY[m.exam]+'/'+uid()+(m.ext||'.pdf');
-try{
-await supaUpload(path,f,f.type||'application/octet-stream',null);
-m.storage='cloud';m.url=supaPublic(path);m.path=path;
-if(m.blobKey){await idbDel(m.blobKey);delete m.blobKey}
-if(!DB.library.some(x=>x.id===m.id))DB.library.push(m);
-pendUpload=null;sent++;save();
-if(UI.modal&&UI.modal.type==='libadd')UI.modal=null;
-}catch(e){}
-}
-const list=(DB.library||[]).filter(m=>m.storage==='local');
-for(const m of list){if(await pushOne(m,true))sent++}
-syncing=false;
-if(sent){renderAll();toast('В облако отправлено: '+sent)}
 }
 async function saveLib(f){
 const err=$('#lbErr'),btn=$('#libSaveBtn');
@@ -1488,15 +1618,15 @@ const kind=UI.modal.kind||'file';
 if(kind==='link'){
 const url=String(f.elements.lurl.value||'').trim();
 if(!url){err.textContent='Вставь ссылку';return}
-DB.library.push({id:uid(),exam:UI.modal.exam,topic:UI.modal.topic,title,kind:'link',storage:'link',url,size:0,added:today()});
-save();UI.modal=null;renderAll();toast('Ссылка добавлена');return;
+const m={id:uid(),exam:UI.modal.exam,topic:UI.modal.topic,title,kind:'link',storage:'link',url,size:0,added:today(),grants:[]};
+LIB.push(m);queueOp(m);save();UI.modal=null;renderAll();toast('Ссылка добавлена');syncCatalog(true);return;
 }
 const file=f.elements.lfile.files&&f.elements.lfile.files[0];
 if(!file){err.textContent='Выбери файл';return}
 if(file.size>FILE_MAX){err.textContent='Файл '+mb(file.size)+' — больше 30 МБ. Сожми PDF или дай ссылку.';return}
 if(libUsed()+file.size>QUOTA_MB*1048576){err.textContent='Не хватит места в облаке ('+mb(libUsed())+' из '+QUOTA_MB+' МБ)';return}
 const ext=(file.name.match(/\.[a-z0-9]+$/i)||['.pdf'])[0].toLowerCase();
-const wrap=$('#upWrap'),bar=$('#upBar'),txt=$('#upTxt'),log=$('#libModalLog'),wait=$('#upWait');
+const wrap=$('#upWrap'),bar=$('#upBar'),txt=$('#upTxt'),log=$('#libModalLog');
 if(wrap)wrap.style.display='block';
 if(btn){btn.disabled=true;btn.textContent='В облако…'}
 err.textContent='';if(log)log.textContent='';
@@ -1508,35 +1638,31 @@ const sec=(Date.now()-t0)/1000,sp=sec>0?loaded/1048576/sec:0;
 if(txt)txt.textContent=p+'% · '+mb(loaded)+' из '+mb(total)+(sp>0?' · '+sp.toFixed(1)+' МБ/с':'');
 };
 const path=EXKEY[UI.modal.exam]+'/'+uid()+ext;
-const meta={id:uid(),exam:UI.modal.exam,topic:UI.modal.topic,title,kind:'file',size:file.size,ext,added:today()};
+const meta={id:uid(),exam:UI.modal.exam,topic:UI.modal.topic,title,kind:'file',size:file.size,ext,mime:file.type||'',added:today(),grants:[]};
 try{
 await supaUpload(path,file,file.type||'application/octet-stream',onProg);
 Object.assign(meta,{storage:'cloud',url:supaPublic(path),path});
-DB.library.push(meta);save();UI.modal=null;renderAll();toast('Файл в облаке: '+title);return;
+LIB.push(meta);queueOp(meta);save();UI.modal=null;renderAll();toast('Файл в облаке: '+title);syncCatalog(true);return;
 }catch(e){
 const key='f'+uid();
 try{await idbPut(key,file)}catch(e2){}
-Object.assign(meta,{storage:'local',blobKey:key});
-DB.library.push(meta);save();
-pendUpload={file,meta};
-if(bar)bar.style.width='100%';
-if(txt)txt.textContent='Файл сохранён в телефоне, ждёт отправку';
-if(wait)wait.style.display='block';
-if(btn){btn.disabled=false;btn.textContent='Попробовать сейчас'}
-if(log)log.textContent='Причина: '+e.message+'\nЧто делать: '+uploadHint(e);
-setTimeout(()=>autoSyncCloud(true),4000);
+Object.assign(meta,{storage:'pending',blobKey:key});
+LIB.push(meta);queueOp(meta);save();UI.modal=null;renderAll();
+toast('Запись в каталоге есть, файл в очереди — уйдёт сам');
+diagLog='Причина: '+e.message+'\nЧто делать: '+uploadHint(e);
+syncCatalog(true);
 }
 }
 function doAction(a,ds){
 ds=ds||{};const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null,j=ds.j!=null&&ds.j!==''?+ds.j:null,pid=ds.pid||null,lid=ds.lid||null;
 switch(a){
 case 'nav-home':UI.view='home';UI.drawer=null;renderAll();break;
-case 'nav-lib':UI.view='library';UI.drawer=null;renderAll();break;
+case 'nav-lib':UI.view='library';UI.drawer=null;renderAll();syncCatalog(true);break;
 case 'nav-week':UI.view='week';UI.drawer=null;renderAll();break;
 case 'nav-money':UI.view='money';UI.drawer=null;renderAll();break;
 case 'nav-debts':UI.view='debts';UI.drawer=null;renderAll();break;
 case 'nav-ui':UI.view='ui';UI.drawer=null;renderAll();break;
-case 'nav-data':UI.view='data';UI.drawer=null;renderAll();break;
+case 'nav-data':UI.view='data';UI.drawer=null;renderAll();syncCatalog(true);break;
 case 'ui-theme':S.theme=S.theme==='dark'?'light':'dark';applyUI();saveUI();renderAll();break;
 case 'ui-reset':S={theme:'dark',accent:'#6d5efc',density:'normal',radius:16,glow:55,font:16,motion:true};applyUI();saveUI();renderAll();break;
 case 'install-dismiss':try{localStorage.setItem(LSI,'1')}catch(e){}renderAll();break;
@@ -1547,35 +1673,45 @@ case 'lib-topic':UI.libTopic=ds.t;renderAll();break;
 case 'lib-back':UI.libTopic=null;renderAll();break;
 case 'lib-add-file':UI.modal={type:'libadd',kind:'file',exam:UI.libExam,topic:UI.libTopic};renderOverlays();break;
 case 'lib-add-link':UI.modal={type:'libadd',kind:'link',exam:UI.libExam,topic:UI.libTopic};renderOverlays();break;
-case 'lib-open':{const m=(DB.library||[]).find(x=>x.id===lid);if(m)openMaterial(m);break}
-case 'lib-push':{const m=(DB.library||[]).find(x=>x.id===lid);if(m){toast('Отправляю в облако…');pushOne(m)}break}
-case 'lib-push-all':toast('Проверяю облако…');autoSyncCloud(true).then(()=>{if(localCount())toast('Облако пока не пускает — нажми «Открыть Supabase с запросом»')});break;
+case 'lib-open':{const m=LIB.find(x=>x.id===lid);if(m)openMaterial(m);break}
+case 'lib-push':{const m=LIB.find(x=>x.id===lid);if(m){toast('Отправляю в облако…');pushOne(m)}break}
+case 'lib-push-all':{const list=mineList();
+if(!list.length){toast('Все файлы уже в облаке');break}
+toast('Отправляю '+list.length+' файл(ов)…');
+(async()=>{let ok=0;for(const m of list){if(await pushOne(m,true))ok++}renderAll();toast(ok?'Отправлено: '+ok:'Облако недоступно — файлы в очереди')})();break}
+case 'lib-sync':toast('Обновляю каталог…');syncCatalog(true).then(()=>{renderAll();toast(catErr?'Нет связи: '+catErr:'Каталог обновлён')});break;
 case 'lib-cancel-upload':if(uploadXHR)uploadXHR.abort();break;
 case 'hard-refresh':toast('Сбрасываю кэш…');hardRefresh();break;
-case 'lib-open-sql':[5000,12000,25000,45000,70000,100000].forEach(t=>setTimeout(async()=>{if(cloudOK())return;const ok=await cloudProbe();if(ok){renderAll();await autoSyncCloud(true);toast('Облако подключено — можно грузить файлы')}},t));break;
-case 'lib-copy-sql':{const ta=document.createElement('textarea');ta.value=POLICY_SQL;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+case 'lib-open-sql':[5000,12000,25000,45000,70000,100000].forEach(t=>setTimeout(async()=>{await checkCloudOnce();await syncCatalog(true)},t));break;
+case 'lib-copy-sql':{const ta=document.createElement('textarea');ta.value=SETUP_SQL;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
 try{document.execCommand('copy');toast('SQL скопирован')}catch(e){toast('Скопируй SQL из блока вручную')}ta.remove();break}
 case 'lib-diag':{diagLog='';renderAll();toast('Проверяю связь…');
 const out=t=>{diagLog+=(diagLog?'\n':'')+t;const l=$('#libPageLog');if(l)l.textContent=diagLog};
-cloudDiag(out).then(async()=>{if(cloudOK())await autoSyncCloud(true);renderAll()}).catch(e=>{diagLog+='\nСбой проверки: '+(e&&e.message||e);renderAll()});break}
-case 'lib-diag-modal':{const l=$('#libModalLog');if(l)l.textContent='';cloudDiag(t=>{if(l)l.textContent+=(l.textContent?'\n':'')+t}).then(()=>{if(cloudOK())autoSyncCloud(true)});break}
-case 'lib-del':{const m=(DB.library||[]).find(x=>x.id===lid);if(m){UI.confirm={msg:'Удалить «'+m.title+'» из облака и у всех учеников?',a:'lib-del-yes',ds:{lid}};renderOverlays()}break}
-case 'lib-del-yes':{const m=(DB.library||[]).find(x=>x.id===lid);
-if(m){if(m.path)supaDelete(m.path);if(m.blobKey)idbDel(m.blobKey);
-if(pendUpload&&pendUpload.meta.id===lid)pendUpload=null;
-DB.library=DB.library.filter(x=>x.id!==lid);
-DB.students.forEach(s=>{s.grants=(s.grants||[]).filter(g=>g!==lid)});
-save();renderAll();toast('Материал удалён',true)}break}
-case 'access-open':UI.view='access';UI.sid=id;UI.drawer=null;renderAll();break;
-case 'access-toggle':{const s=getS(UI.sid);if(s){const k=(s.grants||[]).indexOf(lid);
-if(k>=0)s.grants.splice(k,1);else s.grants.push(lid);
-save();renderAll();toast(k>=0?'Закрыто':'Открыто ученику')}break}
+cloudDiag(out).then(async()=>{await syncCatalog(true);renderAll()}).catch(e=>{diagLog+='\nСбой проверки: '+(e&&e.message||e);renderAll()});break}
+case 'lib-diag-modal':{const l=$('#libModalLog');if(l)l.textContent='';cloudDiag(t=>{if(l)l.textContent+=(l.textContent?'\n':'')+t}).then(()=>syncCatalog(true));break}
+case 'lib-del':{const m=LIB.find(x=>x.id===lid);if(m){UI.confirm={msg:'Удалить «'+m.title+'» у всех устройств?',a:'lib-del-yes',ds:{lid}};renderOverlays()}break}
+case 'lib-del-yes':{const m=LIB.find(x=>x.id===lid);
+if(m){snapshot();
+if(m.path)supaDelete(m.path);
+if(m.blobKey)idbDel(m.blobKey);
+LIB=LIB.filter(x=>x.id!==lid);
+queueDel(lid);
+save();renderAll();toast('Материал удалён',true);syncCatalog(true)}break}
+case 'access-open':UI.view='access';UI.sid=id;UI.drawer=null;renderAll();syncCatalog(true);break;
+case 'access-toggle':{const s=getS(UI.sid),m=LIB.find(x=>x.id===lid);
+if(s&&m){m.grants=m.grants||[];const k=m.grants.indexOf(s.fio);
+if(k>=0)m.grants.splice(k,1);else m.grants.push(s.fio);
+queueOp(m);save();renderAll();toast(k>=0?'Закрыто':'Открыто ученику');syncCatalog(true)}break}
 case 'view-save':{const n=prompt('Название вида:');if(n&&n.trim()){VIEWS.push({name:n.trim(),filter:UI.filter,stf:UI.stf,sort:UI.sort,q:UI.q});saveViews();renderAll()}break}
 case 'view-apply':{const v=VIEWS.find(x=>x.name===ds.name);if(v){UI.filter=v.filter;UI.stf=v.stf||'active';UI.sort=v.sort;UI.q=v.q;renderAll()}break}
 case 'view-del':VIEWS=VIEWS.filter(x=>x.name!==ds.name);saveViews();renderAll();break;
 case 'bulk-toggle':UI.bulk=!UI.bulk;UI.sel.clear();renderAll();break;
 case 'bulk-delete':if(!UI.sel.size){toast('Ничего не выбрано');break}UI.confirm={msg:'Удалить учеников: '+UI.sel.size+'?',a:'bulk-delete-yes',ds:{}};renderOverlays();break;
-case 'bulk-delete-yes':{const n=UI.sel.size;snapshot();DB.students=DB.students.filter(s=>!UI.sel.has(s.id));syncOrder();save();UI.bulk=false;UI.sel.clear();renderAll();toast('Удалено: '+n,true);break}
+case 'bulk-delete-yes':{const n=UI.sel.size;snapshot();
+const names=DB.students.filter(s=>UI.sel.has(s.id)).map(s=>s.fio);
+DB.students=DB.students.filter(s=>!UI.sel.has(s.id));
+LIB.forEach(m=>{const before=(m.grants||[]).length;m.grants=(m.grants||[]).filter(g=>names.indexOf(g)<0);if(m.grants.length!==before)queueOp(m)});
+syncOrder();save();UI.bulk=false;UI.sel.clear();renderAll();toast('Удалено: '+n,true);syncCatalog(true);break}
 case 'open':if(UI.bulk){UI.sel.has(id)?UI.sel.delete(id):UI.sel.add(id);renderList()}else{UI.drawer=id;renderOverlays()}break;
 case 'drawer-close':UI.drawer=null;renderOverlays();break;
 case 'drawer-topics':UI.view='topics';UI.sid=id;UI.drawer=null;renderAll();break;
@@ -1598,7 +1734,12 @@ case 'st-pause':{const s=getS(id);if(s){s.status='pause';save();renderAll();toas
 case 'st-done':{const s=getS(id);if(s){s.status='done';save();renderAll();toast('Завершил')}break}
 case 'st-active':{const s=getS(id);if(s){s.status='active';ensurePlan(s);save();renderAll();toast('Снова в работе')}break}
 case 'drawer-delete':{const s=getS(id);UI.confirm={msg:'Удалить ученика «'+(s?s.fio:'')+'»?',a:'student-delete',ds:{id}};renderOverlays();break}
-case 'student-delete':snapshot();DB.students=DB.students.filter(s=>s.id!==id);DB.payments=(DB.payments||[]).filter(p=>(p.students||[]).indexOf(id)<0);syncOrder();save();UI.drawer=null;renderAll();toast('Ученик удалён',true);break;
+case 'student-delete':{snapshot();
+const s=getS(id),nm=s?s.fio:'';
+DB.students=DB.students.filter(x=>x.id!==id);
+DB.payments=(DB.payments||[]).filter(p=>(p.students||[]).indexOf(id)<0);
+LIB.forEach(m=>{const before=(m.grants||[]).length;m.grants=(m.grants||[]).filter(g=>g!==nm);if(m.grants.length!==before)queueOp(m)});
+syncOrder();save();UI.drawer=null;renderAll();toast('Ученик удалён',true);syncCatalog(true);break}
 case 'add-student':UI.modal={type:'student'};renderOverlays();break;
 case 'form-cancel':if(uploadXHR)uploadXHR.abort();UI.modal=null;renderOverlays();break;
 case 'payment-add':UI.modal={type:'payment'};renderOverlays();break;
@@ -1631,11 +1772,11 @@ case 'export-ics':dl('tutor_schedule.ics',buildICS(),'text/calendar');toast('Ф�
 case 'export-json':dl('tutor_backup_'+today()+'.json',JSON.stringify(DB,null,2),'application/json');toast('Копия сохранена');break;
 case 'export-csv':exportCSV();toast('CSV сохранён');break;
 case 'import-trigger':$('#importFile').click();break;
-case 'import-yes':if(pendingImport){snapshot();DB=pendingImport;migrateAll();syncOrder();save();renderAll();toast('Данные импортированы')}break;
+case 'import-yes':if(pendingImport){snapshot();DB=pendingImport;migrateAll();LIB=DB.library.slice();LIB.forEach(queueOp);syncOrder();save();renderAll();toast('Данные импортированы');syncCatalog(true)}break;
 case 'restore':UI.confirm={msg:'Восстановить копию от '+ruDate(String(ds.key).slice(LSB.length))+'?',a:'restore-yes',ds:{key:ds.key}};renderOverlays();break;
-case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();syncOrder();save();renderAll();toast('Копия восстановлена')}catch(e){toast('Копия повреждена')}break;
-case 'wipe':UI.confirm={msg:'Очистить все данные? Файлы теории останутся в облаке.',a:'wipe-yes',ds:{}};renderOverlays();break;
-case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:DB.library||[]};save();renderAll();toast('Данные очищены',true);break;
+case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();LIB=DB.library.slice();syncOrder();save();renderAll();toast('Копия восстановлена')}catch(e){toast('Копия повреждена')}break;
+case 'wipe':UI.confirm={msg:'Очистить учеников и занятия? Общий каталог теории в облаке останется.',a:'wipe-yes',ds:{}};renderOverlays();break;
+case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:LIB};save();renderAll();toast('Данные очищены',true);break;
 case 'toast-undo':clearTimeout(toastTimer);undo();break;
 case 'toast-close':clearTimeout(toastTimer);UI.toast=null;renderOverlays();break;
 case 'confirm-yes':{const c=UI.confirm;UI.confirm=null;doAction(c.a,c.ds);break}
@@ -1750,9 +1891,10 @@ schedule:slots,startDate:String(fd.get('startDate')||''),examDate:String(fd.get(
 defLessons:parseNum(fd.get('defLessons'))||'',goal:String(fd.get('goal')||'').trim(),notes:String(fd.get('notes')||'').trim()};
 const id=f.dataset.id;
 const badSlot=slots.some(sl=>DAYS.indexOf(sl.day)<5&&sl.from<WORK_FROM);
-if(id){const s=getS(id);if(s){const oldRate=s.rate;Object.assign(s,vals);
+if(id){const s=getS(id);if(s){const oldRate=s.rate,oldName=s.fio;Object.assign(s,vals);
+if(oldName!==s.fio){LIB.forEach(m=>{const k=(m.grants||[]).indexOf(oldName);if(k>=0){m.grants[k]=s.fio;queueOp(m)}})}
 if(oldRate!==s.rate)s.lessons.forEach(l=>{if(l.status==='plan')l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100});
-ensurePlan(s);save();UI.modal=null;renderAll();toast(badSlot?'Сохранено. Проверь слот раньше 19:00':'Анкета сохранена')}}
+ensurePlan(s);save();UI.modal=null;renderAll();toast(badSlot?'Сохранено. Проверь слот раньше 19:00':'Анкета сохранена');syncCatalog(true)}}
 else{
 const s=Object.assign({id:uid(),created:today(),demo:false,topics:[],lessons:[],grants:[]},vals);
 if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(e=>tplEntry(e,defLessons(s)));
@@ -1785,11 +1927,11 @@ setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},600);
 }
 function exportCSV(){
 const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-const head=['ФИО','Класс','Экзамен','Статус','Ставка','Проведено ч','Проведено занятий','Отмен','В плане','Внесено','Проведено на','Баланс','Тем пройдено','Тем всего','Прогресс %'];
+const head=['ФИО','Класс','Экзамен','Статус','Телефон','Родитель','Ставка','Занятий в неделю','Проведено ч','Проведено занятий','Отмен','В плане','Внесено','Проведено на','Баланс','Тем пройдено','Тем всего','Прогресс %','Нужно занятий','Теории открыто','Начало','Целевая дата','Заметки'];
 const lines=[head.map(cell).join(';')];
 DB.students.slice().sort((a,b)=>String(a.fio).localeCompare(String(b.fio),'ru')).forEach(s=>{
-const t=tStats(s),l=lStats(s);
-lines.push([s.fio,s.grade,s.exam,STATUS_LABEL[s.status||'active'],s.rate,l.hours,l.held,l.missed,l.plan,paidIn(s),l.cost,balance(s),t.d,t.t,t.p].map(cell).join(';'))});
+const t=tStats(s),l=lStats(s),nd=neededStats(s);
+lines.push([s.fio,s.grade,s.exam,STATUS_LABEL[s.status||'active'],s.phone,s.parent_phone,s.rate,lessonsPerWeek(s),l.hours,l.held,l.missed,l.plan,paidIn(s),l.cost,balance(s),t.d,t.t,t.p,nd.total,grantedCount(s),s.startDate,targetDate(s),s.notes].map(cell).join(';'))});
 dl('tutor_export.csv','\ufeff'+lines.join('\r\n'),'text/csv');
 }
 function importJSON(inp){
@@ -1798,13 +1940,20 @@ r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.students)
 pendingImport=d;UI.confirm={msg:'Заменить данные файлом?',a:'import-yes',ds:{}};renderOverlays()}catch(e){toast('Файл не подходит')}};
 r.readAsText(f);inp.value='';
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoSyncCloud(true);checkCloudOnce()}});
-window.addEventListener('focus',()=>{autoSyncCloud(true);checkCloudOnce()});
-window.addEventListener('online',()=>{autoSyncCloud(true);checkCloudOnce()});
-setInterval(()=>{if(pendUpload||localCount())autoSyncCloud(false)},20000);
-window.addEventListener('load',()=>{if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}autoSyncCloud(true);checkCloudOnce()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCatalog(true);checkCloudOnce();startRT()}});
+window.addEventListener('focus',()=>{syncCatalog(true);checkCloudOnce()});
+window.addEventListener('online',()=>{syncCatalog(true);startRT()});
+setInterval(()=>{if(!document.hidden)syncCatalog(false)},6000);
+setInterval(()=>{const l=mineList();if(l.length)l.forEach(m=>pushOne(m,true))},45000);
+window.addEventListener('load',()=>{
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}
+syncCatalog(true);checkCloudOnce();startRT();
+});
 applyUI();
 renderAll();
+syncCatalog(true);
+checkCloudOnce();
+startRT();
 window.__booted=true;
 </script>
 </body>
