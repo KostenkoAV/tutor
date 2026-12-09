@@ -105,6 +105,9 @@ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--s
 .bars .bar i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--accent),var(--accent2));box-shadow:0 4px 14px rgba(0,0,0,var(--glowB))}
 .bars .bar b{font-size:9.5px;font-weight:800;color:var(--muted);white-space:nowrap}
 .bars .bar span{font-size:10.5px;font-weight:800;color:var(--text)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
 .verdict{border-radius:var(--radius);padding:12px 14px;font-weight:800;margin:10px 0;font-size:14.5px}
 .verdict.ok{background:rgba(34,229,132,.12);border:1px solid rgba(34,229,132,.45);color:var(--good)}
 .verdict.bad{background:rgba(255,84,112,.12);border:1px solid rgba(255,84,112,.45);color:var(--bad)}
@@ -339,7 +342,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl';
-const BUILD='12.12-pages';
+const BUILD='13.12-student2';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -383,6 +386,9 @@ const SETUP_SQL=[
 "create policy sp_ins on public.student_pages for insert to anon with check (true);",
 "drop policy if exists sp_upd on public.student_pages;",
 "create policy sp_upd on public.student_pages for update to anon using (true) with check (true);",
+"grant usage on schema public to anon, authenticated;",
+"grant select, insert, update, delete on public.theory_items to anon, authenticated;",
+"grant select, insert, update on public.student_pages to anon, authenticated;",
 "do $$ begin",
 "  alter publication supabase_realtime add table public.theory_items;",
 "exception when duplicate_object then null; when undefined_object then null; end $$;",
@@ -637,7 +643,7 @@ try{const rows=await catList();out('3/5 Таблица '+TBL+' на месте, 
 catch(e){out('3/5 Каталог недоступен: '+e.message);out('→ '+uploadHint(e));catErr='table';return}
 out('4/5 Страницы учеников…');
 try{const rows=await pageGet('_____');pgErr='';out('4/5 Таблица '+PTBL+' на месте, страниц: '+rows.length+' ✔')}
-catch(e){pgErr='table';out('4/5 Страницы недоступны: '+e.message);out('→ Выполни SQL настройки ещё раз (он добавит таблицу страниц) — карточка появилась ниже.');return}
+catch(e){pgErr='table';out('4/5 Страницы недоступны: '+e.message);out('→ Выполни SQL настройки ещё раз — карточка появилась ниже.');return}
 out('5/5 Готово: библиотека и страницы учеников общие для всех устройств.');
 }
 function queueOp(m){const i=ops.findIndex(o=>o.id===m.id&&o.t==='up');if(i>=0)ops.splice(i,1);ops.push({t:'up',id:m.id,row:rowOf(m)})}
@@ -645,8 +651,9 @@ function queueDel(id){ops=ops.filter(o=>o.id!==id);ops.push({t:'del',id});if(tom
 const sig=a=>JSON.stringify(a.map(m=>[m.id,m.storage,m.title,m.size,(m.grants||[]).join('|')]));
 function paintSync(){
 const el=$('#syncLine');if(!el)return;
-const dot=(catErr==='table'||pgErr==='table')?'err':(catErr?'off':(lastSync?'on':''));
-const txt=(catErr==='table'||pgErr==='table')?'часть таблиц не создана — выполни SQL ниже'
+const bad=catErr==='table'||pgErr==='table';
+const dot=bad?'err':(catErr?'off':(lastSync?'on':''));
+const txt=bad?'часть таблиц не создана — выполни SQL ниже'
 :(catErr?'нет связи: '+catErr+' · показана локальная копия'
 :(lastSync?'синхронизировано '+hhmm(lastSync)+(rtSock?' · realtime':' · авто 6 с'):'подключение…'));
 el.innerHTML='<span class="dot '+dot+(syncing?' pulse':'')+'"></span><span>'+esc(txt)+'</span>';
@@ -929,7 +936,7 @@ const t=tStats(s);
 return{
 fio:s.fio,grade:s.grade,exam:s.exam||'',target:targetDate(s),targetLabel:targetLabel(s),message:s.goal||'',
 progress:t,
-topics:(s.topics||[]).map(x=>({n:x.n,done:!!x.done,subs:(x.subs||[]).map(y=>({n:y.n,done:!!y.done}))})),
+topics:(s.topics||[]).map(x=>({n:x.name||x.n||'',done:!!x.done,subs:(x.subs||[]).map(y=>({n:y.name||y.n||'',done:!!y.done}))})),
 schedule:(s.schedule||[]).map(sl=>({d:sl.day,f:sl.from,t:sl.to})),
 next:(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()).slice(0,6).map(l=>({date:l.date,time:l.time||'',topic:l.topic||''})),
 homework:(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&l.homework).slice(-6).reverse().map(l=>({date:l.date,hw:l.homework,topic:l.topic||''}))
@@ -948,6 +955,9 @@ if(noTbl(e))pgErr='table';
 if(!silent)toast(noTbl(e)?'Таблица страниц не создана — выполни SQL во вкладке «Теория»':'Ошибка публикации: '+e.message);
 return false;
 }
+}
+function republishAll(){
+DB.students.forEach(s=>{if(s.code)publishPage(s,true)});
 }
 function seed(){
 const students=ROSTER.map(r=>Object.assign({id:uid(),demo:false,created:'2026-06-23',phone:'',parent_phone:'',code:'',
@@ -1178,7 +1188,7 @@ if(catErr!=='table'&&pgErr!=='table'&&cloudOK())return '';
 const why=catErr==='table'?'не создана таблица теории':(pgErr==='table'?'не создана таблица страниц учеников':'нет прав на запись файлов');
 return '<div class="card" style="border-color:var(--warn)"><div class="row">'+icon('key',18)+'<b>Подключить облако — один раз</b></div>'
 +'<div class="muted" style="margin:6px 0 0">Сейчас не хватает: '+esc(why)+'. Запрос ниже создаёт обе таблицы (theory_items и student_pages), права и realtime — безопасно повторно.</div>'
-+'<ol class="steps"><li>Кнопка откроет Supabase с уже вставленным запросом.</li><li>Нажми <b>Run</b> (или Ctrl+Enter), в предупреждении — <b>Run query</b>.</li>'
++'<ol class="steps"><li>Кнопка откроет Supabase с уже вставленным запросом.</li><li>Нажми <b>Run</b>, в предупреждении — <b>Run query</b>.</li>'
 +'<li>Вернись в приложение и нажми «Обновить сейчас»: всё синхронизируется, карточка исчезнет.</li></ol>'
 +'<a class="btn block" target="_blank" rel="noopener" data-action="lib-open-sql" href="'+SQL_URL+'">'+icon('key',16)+'Открыть Supabase с запросом</a>'
 +'<button class="btn small ghost block" data-action="lib-copy-sql">'+icon('copy',15)+'Скопировать SQL вручную</button>'
@@ -1501,7 +1511,7 @@ return '<div class="top"><h1 class="row">'+icon('shield',22)+'Данные и к
 +'<div class="muted">Материалов: '+LIB.length+' · файлов в облаке '+mb(libUsed())+' из '+QUOTA_MB+' МБ'+(pendList().length?' · ждут файл: '+pendList().length:'')+'.</div>'
 +'<div class="row" id="syncLine" style="margin-top:8px;gap:8px;font-size:12.5px;color:var(--muted)"></div>'
 +'<div class="muted" style="margin-top:6px">Страниц учеников опубликовано: '+pages+'. Каталог, доступы и страницы хранятся в Supabase — одинаковы на всех устройствах.</div>'
-+'<div class="muted" style="margin-top:4px">Адрес приложения для ссылок ученикам: <b>'+esc(base||'не задан (открой приложение с сайта, а не с диска)')+'</b></div>'
++'<div class="muted" style="margin-top:4px">Адрес приложения для ссылок: <b>'+esc(base||'не задан (открой приложение с сайта, а не с диска)')+'</b></div>'
 +'<button class="btn block ghost" data-action="nav-lib">'+icon('book',16)+'Открыть теорию</button></div>'
 +'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('cal',16)+'<b>Календарь iPhone</b></div>'
 +'<button class="btn block green" data-action="export-ics">'+icon('export',16)+'Экспорт расписания (.ics)</button></div>'
@@ -1596,7 +1606,11 @@ return '<div class="top"><h2 style="margin:0" class="row">'+icon('cloud',18)+'М
 +(kind==='file'
 ?'<div id="upWrap" style="display:none"><div class="upbar"><div id="upBar"></div></div>'
 +'<div class="muted" id="upTxt" style="margin-top:6px">0%</div>'
-+'<button type="button" class="btn small ghost block" data-action="lib-cancel-upload">Отменить загрузку</button></div>':'')
++'<button type="button" class="btn small ghost block" data-action="lib-cancel-upload">Отменить загрузку</button></div>'
++'<div id="upWait" style="display:none"><div class="verdict warn" style="margin:10px 0 6px">Файл сохранён в телефоне и стоит в очереди. Разреши запись один раз — он улетит сам.</div>'
++'<a class="btn block" target="_blank" rel="noopener" data-action="lib-open-sql" href="'+SQL_URL+'">'+icon('key',16)+'Открыть Supabase → Run</a>'
++'<div class="muted pulse">Жду разрешение…</div></div>'
++'<button type="button" class="btn small ghost block" data-action="lib-diag-modal">'+icon('shield',15)+'Проверить связь с облаком</button>':'')
 +'<div class="uplog" id="libModalLog"></div></form>';
 }
 function mReport(){
@@ -1783,6 +1797,7 @@ a.innerHTML='<div class="card empty"><div class="big">'+icon('shield',44)+'</div
 function renderStudent(row,p,mats){
 const t=p.progress||{d:0,t:0,p:0};
 const k=EXKEY[p.exam||'']||'none';
+const next=p.next||[],hw=p.homework||[],tops=p.topics||[],sch=p.schedule||[];
 let h='<div class="top"><h1 class="row">'+icon('mob',22)+'Привет, '+esc(row.name)+'!</h1>'
 +'<button class="btn small ghost" data-action="st-refresh">'+icon('sync',15)+'Обновить</button></div>'
 +'<div class="card row ex-'+k+'"><span class="avatar big">'+esc(initials(row.name))+'</span>'
@@ -1790,23 +1805,32 @@ let h='<div class="top"><h1 class="row">'+icon('mob',22)+'Привет, '+esc(ro
 +(p.message?'<div class="muted" style="margin-top:6px">'+esc(p.message)+'</div>':'')+'</span>'
 +'<span style="position:relative;width:84px;height:84px;flex:none">'+ring(t.p,84)
 +'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px" class="num">'+t.p+'%</span></span></div>'
-+'<div class="card"><div class="row">'+icon('target',16)+'<b>Цель: '+esc(p.targetLabel||'')+' — '+ruDate(p.target||'')+'</b></div>'
-+'<div class="muted" style="margin-top:4px">Тем пройдено: '+t.d+' из '+t.t+'</div>'
-+'<div class="pbar" style="margin-top:8px"><div style="width:'+t.p+'%"></div></div></div>';
-if((p.next||[]).length){
-h+='<h2>Ближайшие занятия</h2><div class="card listcard">'+p.next.map(n=>'<div class="item"><span class="main"><b>'+ruDate(n.date)+'</b>'+(n.time?' <span class="muted">'+esc(n.time)+'</span>':'')+(n.topic?'<div class="muted">'+esc(n.topic)+'</div>':'')+'</span><span class="st plan">'+icon('clock',12)+'план</span></div>').join('')+'</div>';
++'<div class="stats">'
++'<div class="stat g"><div class="hd">'+icon('check',14)+'тем пройдено</div><div class="num">'+t.d+' / '+t.t+'</div></div>'
++'<div class="stat i"><div class="hd">'+icon('cal',14)+'ближайших занятий</div><div class="num">'+next.length+'</div></div>'
++'<div class="stat m"><div class="hd">'+icon('book',14)+'материалов открыто</div><div class="num">'+mats.length+'</div></div>'
++'<div class="stat t"><div class="hd">'+icon('target',14)+esc(p.targetLabel||'цель')+'</div><div class="num" style="font-size:17px">'+ruDate(p.target||'')+'</div></div>'
++'</div>'
++'<div class="card"><div class="row">'+icon('trend',16)+'<b>Прогресс по программе</b></div>'
++'<div class="pbar" style="margin-top:8px"><div style="width:'+t.p+'%"></div></div>'
++'<div class="muted" style="margin-top:6px">Отмечает репетитор на занятиях — здесь видно результат.</div></div>';
+if(next.length){
+h+='<h2>Ближайшие занятия</h2><div class="card listcard">'+next.map(n=>'<div class="item"><span class="main"><b>'+ruDate(n.date)+'</b>'+(n.time?' <span class="muted">'+esc(n.time)+'</span>':'')+(n.topic?'<div class="muted">'+esc(n.topic)+'</div>':'')+'</span><span class="st plan">'+icon('clock',12)+'план</span></div>').join('')+'</div>';
 }
-if((p.homework||[]).length){
-h+='<h2>Домашние задания</h2><div class="card listcard">'+p.homework.map(x=>'<div class="item"><span class="main"><div class="muted">'+ruDate(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.hw)+'</b></span></div>').join('')+'</div>';
+if(hw.length){
+h+='<h2>Домашние задания</h2><div class="card listcard">'+hw.map(x=>'<div class="item"><span class="main"><div class="muted">'+ruDate(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.hw)+'</b></span></div>').join('')+'</div>';
 }
-if((p.schedule||[]).length){
-h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+p.schedule.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
+if(sch.length){
+h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+sch.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
 }
-h+='<h2>Мои темы</h2><div class="card listcard">'+(p.topics||[]).map(x=>{
-let r='<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span><span class="main"><b style="font-weight:'+(x.done?800:500)+'">'+esc(x.n)+'</b></span></div>';
-if(x.subs&&x.subs.length)r+=x.subs.map(y=>'<div class="item subrow"><span class="check '+(y.done?'done':'todo')+'">'+icon(y.done?'checkcircle':'circle',19)+'</span><span class="main">'+esc(y.n)+'</span></div>').join('');
+h+='<h2>Мои темы · '+t.d+' из '+t.t+'</h2><div class="card listcard">'+(tops.length?tops.map(x=>{
+let r='<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span>'
++'<span class="main"><b style="font-weight:'+(x.done?800:600)+'">'+esc(x.n||'—')+'</b>'
++(x.subs&&x.subs.length?'<div class="muted">подтем: '+x.subs.filter(y=>y.done).length+'/'+x.subs.length+'</div>':'')+'</span>'
++'<span class="st '+(x.done?'held':'plan')+'">'+(x.done?'пройдено':'в плане')+'</span></div>';
+if(x.subs&&x.subs.length)r+=x.subs.map(y=>'<div class="item subrow"><span class="check '+(y.done?'done':'todo')+'">'+icon(y.done?'checkcircle':'circle',19)+'</span><span class="main">'+esc(y.n||'—')+'</span></div>').join('');
 return r;
-}).join('')+'</div>';
+}).join(''):'<div class="item muted">Тем пока нет</div>')+'</div>';
 if(mats.length){
 h+='<h2>Материалы от репетитора</h2><div class="card listcard">'+mats.map(m=>'<div class="item"><span class="main" data-action="st-open" data-url="'+esc(m.url)+'"><b>'+esc(m.title)+'</b><div class="muted">'+esc(m.topic)+' · '+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span><button class="iconbtn" data-action="st-open" data-url="'+esc(m.url)+'">'+icon('right',15)+'</button></div>').join('')+'</div>';
 }
@@ -2134,10 +2158,11 @@ window.addEventListener('load',()=>{
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}
 if(ST_CODE){studentBoot();return}
 syncCatalog(true);checkCloudOnce();startRT();
+setTimeout(republishAll,4000);
 });
 applyUI();
 if(ST_CODE){studentBoot()}
-else{renderAll();syncCatalog(true);checkCloudOnce();startRT()}
+else{renderAll();syncCatalog(true);checkCloudOnce();startRT();setTimeout(republishAll,4000)}
 window.__booted=true;
 </script>
 </body>
