@@ -105,9 +105,6 @@ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--s
 .bars .bar i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--accent),var(--accent2));box-shadow:0 4px 14px rgba(0,0,0,var(--glowB))}
 .bars .bar b{font-size:9.5px;font-weight:800;color:var(--muted);white-space:nowrap}
 .bars .bar span{font-size:10.5px;font-weight:800;color:var(--text)}
-.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
-.legend span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600}
-.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
 .verdict{border-radius:var(--radius);padding:12px 14px;font-weight:800;margin:10px 0;font-size:14.5px}
 .verdict.ok{background:rgba(34,229,132,.12);border:1px solid rgba(34,229,132,.45);color:var(--good)}
 .verdict.bad{background:rgba(255,84,112,.12);border:1px solid rgba(255,84,112,.45);color:var(--bad)}
@@ -203,6 +200,7 @@ body.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 font-size:15px;flex:none;background:linear-gradient(140deg,var(--ex),var(--accent2));
 box-shadow:0 6px 16px rgba(0,0,0,var(--glowB)),inset 0 -10px 16px rgba(0,0,0,.22)}
 .avatar.sm{width:34px;height:34px;border-radius:10px;font-size:12px}
+.avatar.big{width:64px;height:64px;border-radius:20px;font-size:22px}
 .scard .main{flex:1;min-width:0}
 .scard .name{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scard .sub{color:var(--muted);font-size:12.5px;margin:1px 0 6px}
@@ -297,14 +295,14 @@ body[data-density=compact] .stat .num{font-size:22px}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:680px){.stats{grid-template-columns:repeat(4,1fr)}.stat.wide{grid-column:auto}}
-@media (max-width:430px){.topbar .sub{display:none}.navpill .txt{display:none}.navpill{padding:8px 9px}}
+@media (max-width:430px){.topbar .sub{display:none}.navpill .t{display:none}.navpill{padding:8px 9px}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body data-density="normal" data-motion="on">
 <header class="topbar">
 <div class="logo">Σ</div>
-<div class="tt"><div class="title">Репетитор</div><div class="sub">ученики · темы · оплаты</div></div>
+<div class="tt"><div class="title" id="appTitle">Репетитор</div><div class="sub" id="appSub">ученики · темы · оплаты</div></div>
 <button class="navpill" id="navHome" data-action="nav-home"></button>
 <button class="navpill" id="navLib" data-action="nav-lib"></button>
 <button class="navpill" id="navUI" data-action="nav-ui"></button>
@@ -341,11 +339,11 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1';
-const BUILD='10.12-cloud';
+const BUILD='11.12-student';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
-const TBL='theory_items';
+const TBL='theory_items',PTBL='student_pages';
 const FILE_MAX=30*1024*1024;
 const QUOTA_MB=1024;
 const SETUP_SQL=[
@@ -373,6 +371,18 @@ const SETUP_SQL=[
 "create policy ti_upd on public.theory_items for update to anon using (true) with check (true);",
 "drop policy if exists ti_del on public.theory_items;",
 "create policy ti_del on public.theory_items for delete to anon using (true);",
+"create table if not exists public.student_pages(",
+"  code text primary key,",
+"  name text default '',",
+"  payload jsonb default '{}',",
+"  updated_at timestamptz default now());",
+"alter table public.student_pages enable row level security;",
+"drop policy if exists sp_sel on public.student_pages;",
+"create policy sp_sel on public.student_pages for select to anon using (true);",
+"drop policy if exists sp_ins on public.student_pages;",
+"create policy sp_ins on public.student_pages for insert to anon with check (true);",
+"drop policy if exists sp_upd on public.student_pages;",
+"create policy sp_upd on public.student_pages for update to anon using (true) with check (true);",
 "do $$ begin",
 "  alter publication supabase_realtime add table public.theory_items;",
 "exception when duplicate_object then null; when undefined_object then null; end $$;",
@@ -421,23 +431,23 @@ Object.assign({n:'Задание 5. Прикладные задачи'},OGE_APPL
 'Задание 19. Анализ геометрических высказываний',
 'Задание 20. Уравнения, неравенства и их системы',
 'Задание 21. Текстовые задачи',
-'Задание 22. Функции и их свойства. Графики функций',
-'Задание 23. Геометрические задачи на вычисление',
-'Задание 24. Геометрические задачи на доказательство',
-'Задание 25. Геометрические задачи повышенной сложности'],
+'Задание 22. Функции и графики',
+'Задание 23. Геометрия: вычисление',
+'Задание 24. Геометрия: доказательство',
+'Задание 25. Геометрия повышенной сложности'],
 'ЕГЭ база':[
-'Задание 1. Простейшие текстовые задачи','Задание 2. Размеры и единицы измерения','Задание 3. Чтение графиков и диаграмм',
+'Задание 1. Простейшие текстовые задачи','Задание 2. Размеры и единицы','Задание 3. Графики и диаграммы',
 'Задание 4. Преобразования выражений','Задание 5. Начала теории вероятностей','Задание 6. Выбор оптимального варианта',
-'Задание 7. Анализ графиков и диаграмм','Задание 8. Анализ утверждений','Задание 9. Задачи на квадратной решётке',
+'Задание 7. Анализ графиков','Задание 8. Анализ утверждений','Задание 9. Задачи на решётке',
 'Задание 10. Прикладная геометрия','Задание 11. Прикладная стереометрия','Задание 12. Планиметрия',
-'Задание 13. Задачи по стереометрии','Задание 14. Вычисления','Задание 15. Простейшие текстовые задачи',
+'Задание 13. Стереометрия','Задание 14. Вычисления','Задание 15. Текстовые задачи',
 'Задание 16. Вычисления и преобразования','Задание 17. Простейшие уравнения','Задание 18. Неравенства',
 'Задание 19. Числа и их свойства','Задание 20. Текстовые задачи','Задание 21. Задачи на смекалку'],
 'ЕГЭ профиль':[
 'Задание 1. Планиметрия','Задание 2. Векторы','Задание 3. Стереометрия','Задание 4. Начала теории вероятностей',
 'Задание 5. Вероятности сложных событий','Задание 6. Простейшие уравнения','Задание 7. Вычисления и преобразования',
-'Задание 8. Производная и первообразная','Задание 9. Задачи с прикладным содержанием','Задание 10. Текстовые задачи',
-'Задание 11. Графики функций','Задание 12. Наибольшее и наименьшее значение функций','Задание 13. Уравнения',
+'Задание 8. Производная и первообразная','Задание 9. Прикладные задачи','Задание 10. Текстовые задачи',
+'Задание 11. Графики функций','Задание 12. Наибольшее и наименьшее значение','Задание 13. Уравнения',
 'Задание 14. Стереометрическая задача','Задание 15. Неравенства','Задание 16. Финансовая математика',
 'Задание 17. Планиметрическая задача','Задание 18. Задача с параметром','Задание 19. Числа и их свойства']};
 const ICONS={
@@ -492,8 +502,10 @@ const parseNum=t=>{const n=parseFloat(String(t||'').trim().replace(',','.').repl
 const numText=x=>{x=Number(x)||0;return x===0?'':String(x)};
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'id'+Date.now()+Math.random().toString(16).slice(2);
 const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')};
+const mkCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
 const cloudOK=()=>{try{return localStorage.getItem(LSOK)==='1'}catch(e){return false}};
 const setCloudOK=v=>{try{v?localStorage.setItem(LSOK,'1'):localStorage.removeItem(LSOK)}catch(e){}};
+const ST_CODE=(new URLSearchParams(location.search).get('st')||'').trim().toUpperCase();
 let LIB=[],ops=[],tombs=[],catErr='',lastSync=0,syncing=false,diagLog='',uploadXHR=null,rtSock=null,rtHeart=null,cloudChecking=false;
 try{const t=JSON.parse(localStorage.getItem(LST));if(Array.isArray(t))tombs=t}catch(e){}
 const saveTombs=()=>{try{localStorage.setItem(LST,JSON.stringify(tombs.slice(-200)))}catch(e){}};
@@ -532,15 +544,15 @@ const isRLS=e=>/row-level|policy|HTTP 40[013]/i.test(String(e&&e.message||e));
 const noTbl=e=>/PGRST205|42P01|Could not find the table|does not exist|schema cache/i.test(String(e&&e.message||e));
 function uploadHint(e){
 const m=String(e&&e.message||e);
-if(noTbl(e))return 'Таблица каталога не создана. Выполни SQL из карточки настройки (один раз).';
+if(noTbl(e))return 'Таблицы не созданы. Выполни SQL из карточки настройки (один раз).';
 if(/ОТМЕНЕНО/.test(m))return 'Загрузка отменена тобой.';
-if(isRLS(e))return 'Облако не разрешает запись. Нажми «Открыть Supabase с запросом» → Run (один раз). Файл уйдёт сам.';
+if(isRLS(e))return 'Облако не разрешает запись. Нажми «Открыть Supabase с запросом» → Run (один раз).';
 if(/HTTP 404/.test(m))return 'Бакет theory не найден — создай его в Supabase → Storage (Public).';
 if(/HTTP 413/.test(m))return 'Файл больше лимита бакета — сожми PDF.';
 if(/HTTP 5\d\d/.test(m))return 'Ошибка Supabase. Проверь, не на паузе ли проект (Restore в дашборде).';
 if(/СЕРВЕР НЕ ОТВЕТИЛ|Failed to fetch|Load failed/i.test(m))return 'Нет ответа от сервера: проект на паузе, слабый LTE или Private Relay. Запись сохранена и уйдёт автоматически.';
 if(/ТАЙМАУТ/.test(m))return 'Не успело за 5 минут — нужен Wi-Fi. Повторим автоматически.';
-return 'Файл сохранён в телефоне и уйдёт в облако автоматически.';
+return 'Сохранено локально, отправим автоматически.';
 }
 const rH=x=>Object.assign({'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},x||{});
 async function rErr(r){let m='';try{const j=await r.json();m=j.message||j.hint||j.error||''}catch(e){}return 'HTTP '+r.status+(m?' · '+String(m).slice(0,160):'')}
@@ -556,6 +568,15 @@ if(!r.ok)throw new Error(await rErr(r));
 async function catDel(id){
 const r=await fetch(SUPA_URL+'/rest/v1/'+TBL+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:rH({'Prefer':'return=minimal'})});
 if(!r.ok&&r.status!==404)throw new Error(await rErr(r));
+}
+async function pageUp(rows){
+const r=await fetch(SUPA_URL+'/rest/v1/'+PTBL,{method:'POST',headers:rH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
+if(!r.ok)throw new Error(await rErr(r));
+}
+async function pageGet(code){
+const r=await fetch(SUPA_URL+'/rest/v1/'+PTBL+'?code=eq.'+encodeURIComponent(code)+'&select=*',{headers:rH()});
+if(!r.ok)throw new Error(await rErr(r));
+return await r.json();
 }
 const rowOf=m=>({id:m.id,exam:m.exam||'',topic:m.topic||'',title:m.title||'',kind:m.kind||'file',storage:m.storage||'cloud',
 url:m.url||null,path:m.path||null,size:m.size||0,ext:m.ext||null,mime:m.mime||null,added:m.added||today(),
@@ -583,16 +604,19 @@ if(window.caches){const ks=await caches.keys();for(const k of ks){try{await cach
 location.replace(location.pathname+'?v='+Date.now());
 }
 async function cloudDiag(out){
-out('1/4 Проверяю сеть…');
-if(!navigator.onLine){out('1/4 Телефон офлайн.');return}
-try{const r=await fetch(SUPA_URL+'/storage/v1/object/public/'+SUPA_BUCKET+'/__ping__');out('1/4 Облако ответило (HTTP '+r.status+') — проект жив.')}
-catch(e){out('1/4 Облако НЕ ответило: '+e.message);out('→ Проект на паузе (Restore) или сеть режет запрос.');return}
-out('2/4 Пробная запись файла…');
-out(await cloudProbe()?'2/4 Запись файлов работает ✔':'2/4 Запись файлов запрещена → выполни SQL настройки.');
-out('3/4 Каталог в базе…');
-try{const rows=await catList();out('3/4 Таблица '+TBL+' на месте, записей: '+rows.length+' ✔')}
-catch(e){out('3/4 Каталог недоступен: '+e.message);out('→ '+uploadHint(e));return}
-out('4/4 Готово: библиотека общая для всех устройств.');
+out('1/5 Проверяю сеть…');
+if(!navigator.onLine){out('1/5 Телефон офлайн.');return}
+try{const r=await fetch(SUPA_URL+'/storage/v1/object/public/'+SUPA_BUCKET+'/__ping__');out('1/5 Облако ответило (HTTP '+r.status+') — проект жив.')}
+catch(e){out('1/5 Облако НЕ ответило: '+e.message);out('→ Проект на паузе (Restore) или сеть режет запрос.');return}
+out('2/5 Пробная запись файла…');
+out(await cloudProbe()?'2/5 Запись файлов работает ✔':'2/5 Запись файлов запрещена → выполни SQL настройки.');
+out('3/5 Каталог теории…');
+try{const rows=await catList();out('3/5 Таблица '+TBL+' на месте, записей: '+rows.length+' ✔')}
+catch(e){out('3/5 Каталог недоступен: '+e.message);out('→ '+uploadHint(e));return}
+out('4/5 Страницы учеников…');
+try{const rows=await pageGet('_____');out('4/5 Таблица '+PTBL+' на месте, страниц: '+rows.length+' ✔')}
+catch(e){out('4/5 Страницы недоступны: '+e.message);out('→ Выполни SQL настройки ещё раз (он добавит таблицу страниц).');return}
+out('5/5 Готово: библиотека и страницы учеников общие для всех устройств.');
 }
 function queueOp(m){const i=ops.findIndex(o=>o.id===m.id&&o.t==='up');if(i>=0)ops.splice(i,1);ops.push({t:'up',id:m.id,row:rowOf(m)})}
 function queueDel(id){ops=ops.filter(o=>o.id!==id);ops.push({t:'del',id});if(tombs.indexOf(id)<0)tombs.push(id);saveTombs()}
@@ -605,8 +629,9 @@ const txt=catErr==='table'?'каталог не создан — выполни 
 :(lastSync?'синхронизировано '+hhmm(lastSync)+(rtSock?' · realtime':' · авто 6 с'):'подключение…'));
 el.innerHTML='<span class="dot '+dot+(syncing?' pulse':'')+'"></span><span>'+esc(txt)+'</span>';
 }
-function softRender(){if(UI.modal||UI.drawer){paintSync();return}renderAll()}
+function softRender(){if(ST_CODE)return;if(UI.modal||UI.drawer){paintSync();return}renderAll()}
 async function syncCatalog(force){
+if(ST_CODE)return;
 if(syncing)return;
 if(!force&&!navigator.onLine)return;
 syncing=true;paintSync();
@@ -642,7 +667,7 @@ syncing=false;paintSync();
 if(catErr==='table')softRender();
 }
 function startRT(){
-if(rtSock)return;
+if(ST_CODE||rtSock)return;
 try{
 const ws=new WebSocket(SUPA_URL.replace('https://','wss://')+'/realtime/v1/websocket?apikey='+SUPA_KEY+'&vsn=1.0.0');
 rtSock=ws;let ref=1;
@@ -877,8 +902,32 @@ if(typeof e==='string')return{name:e,done,date:dt,lessons:def};
 return{name:e.n,done,date:dt,lessons:def,subs:e.subs.map(x=>({name:x,done,date:done?off(-28+i*2):''}))};
 });
 }
+function pagePayload(s){
+const t=tStats(s);
+return{
+fio:s.fio,grade:s.grade,exam:s.exam||'',target:targetDate(s),targetLabel:targetLabel(s),message:s.goal||'',
+progress:t,
+topics:(s.topics||[]).map(x=>({n:x.n,done:!!x.done,subs:(x.subs||[]).map(y=>({n:y.n,done:!!y.done}))})),
+schedule:(s.schedule||[]).map(sl=>({d:sl.day,f:sl.from,t:sl.to})),
+next:(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()).slice(0,6).map(l=>({date:l.date,time:l.time||'',topic:l.topic||''})),
+homework:(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&l.homework).slice(-6).reverse().map(l=>({date:l.date,hw:l.homework,topic:l.topic||''}))
+};
+}
+async function publishPage(s,silent){
+if(!s||ST_CODE)return false;
+if(!s.code)s.code=mkCode();
+try{
+await pageUp([{code:s.code,name:s.fio,payload:pagePayload(s),updated_at:new Date().toISOString()}]);
+if(!silent)toast('Страница ученика опубликована');
+return true;
+}catch(e){
+if(!silent)toast(noTbl(e)?'Таблица страниц не создана — выполни SQL настройки ещё раз':'Ошибка публикации: '+e.message);
+return false;
+}
+}
+const pageLink=s=>location.origin+location.pathname+'?st='+(s.code||'');
 function seed(){
-const students=ROSTER.map(r=>Object.assign({id:uid(),demo:false,created:'2026-06-23',phone:'',parent_phone:'',
+const students=ROSTER.map(r=>Object.assign({id:uid(),demo:false,created:'2026-06-23',phone:'',parent_phone:'',code:'',
 defLessons:DEF_LESSONS[r.exam]||2,examDate:'',startDate:'',autoPay:r.autoPay!==false,grants:[],
 topics:buildTopics(r.exam?TPL[r.exam]:['Повторение','Счёт и дроби','Текстовые задачи','Геометрия'],0,DEF_LESSONS[r.exam]||2),lessons:[]},r,{schedule:(r.schedule||[]).slice()}));
 const byName={};students.forEach(s=>byName[s.fio]=s);
@@ -938,6 +987,7 @@ s.schedule=migrateSchedule(s.schedule);
 if(s.startDate==null)s.startDate='';
 if(s.examDate==null)s.examDate='';
 if(s.autoPay==null)s.autoPay=true;
+if(s.code==null)s.code='';
 if(!Array.isArray(s.grants))s.grants=[];
 if(!Array.isArray(s.topics))s.topics=[];
 if(!Array.isArray(s.lessons))s.lessons=[];
@@ -1016,10 +1066,11 @@ return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'
 }
 function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 function renderAll(){
-$('#navHome').innerHTML=icon('users',15)+'<span class="txt">Ученики</span>';
-$('#navLib').innerHTML=icon('book',15)+'<span class="txt">Теория</span>';
-$('#navUI').innerHTML=icon('sliders',15)+'<span class="txt">Вид</span>';
-$('#navData').innerHTML=icon('shield',15)+'<span class="txt">Данные</span>';
+if(ST_CODE)return;
+$('#navHome').innerHTML=icon('users',15)+'<span class="t">Ученики</span>';
+$('#navLib').innerHTML=icon('book',15)+'<span class="t">Теория</span>';
+$('#navUI').innerHTML=icon('sliders',15)+'<span class="t">Вид</span>';
+$('#navData').innerHTML=icon('shield',15)+'<span class="t">Данные</span>';
 $('#navHome').classList.toggle('on',UI.view==='home'||UI.view==='week'||UI.view==='topics'||UI.view==='lessons'||UI.view==='analysis');
 $('#navLib').classList.toggle('on',UI.view==='library'||UI.view==='access');
 $('#navUI').classList.toggle('on',UI.view==='ui');
@@ -1071,7 +1122,7 @@ function setrow(lb,ct){return '<div class="setrow"><span class="lb">'+lb+'</span
 function schRowHTML(sl){
 sl=sl||{day:'Пн',from:'16:00',to:'17:00'};
 return '<div class="schrow"><select class="sd">'+DAYS.map(d=>'<option'+(d===sl.day?' selected':'')+'>'+d+'</option>').join('')+'</select>'
-+'<input class="sf" type="time" value="'+esc(sl.from)+'"><span class="dash">—</span><input class="st" type="time" value="'+esc(sl.to)+'">'
++'<input class="sf" type="time" value="'+esc(sl.f)+'"><span class="dash">—</span><input class="st" type="time" value="'+esc(sl.t)+'">'
 +'<span class="del" data-action="sch-del">'+icon('trash',15)+'</span></div>';
 }
 function statusChip(l){
@@ -1101,10 +1152,10 @@ return '<div class="item ex-'+k+'"><span class="avatar sm">'+esc(initials(s.fio)
 }
 function cloudSetupCard(){
 if(catErr!=='table'&&cloudOK())return '';
-return '<div class="card" style="border-color:var(--warn)"><div class="row">'+icon('key',18)+'<b>Подключить общий каталог — один раз</b></div>'
-+'<div class="muted" style="margin:6px 0 0">Запрос создаёт таблицу теории в Supabase, права доступа и realtime. После этого библиотека, доступы учеников и очередь станут общими для всех телефонов.</div>'
+return '<div class="card" style="border-color:var(--warn)"><div class="row">'+icon('key',18)+'<b>Подключить облако — один раз</b></div>'
++'<div class="muted" style="margin:6px 0 0">Запрос создаёт таблицы теории и страниц учеников, права и realtime. Библиотека, доступы и страницы станут общими для всех устройств.</div>'
 +'<ol class="steps"><li>Кнопка ниже откроет Supabase с уже вставленным запросом.</li><li>Нажми <b>Run</b> (или Ctrl+Enter) — появится Success.</li>'
-+'<li>Вернись в приложение: каталог синхронизируется сам, карточка исчезнет.</li></ol>'
++'<li>Вернись в приложение: всё синхронизируется само, карточка исчезнет.</li></ol>'
 +'<a class="btn block" target="_blank" rel="noopener" data-action="lib-open-sql" href="'+SQL_URL+'">'+icon('key',16)+'Открыть Supabase с запросом</a>'
 +'<button class="btn small ghost block" data-action="lib-copy-sql">'+icon('copy',15)+'Скопировать SQL вручную</button>'
 +'<div class="sqlbox">'+esc(SETUP_SQL)+'</div></div>';
@@ -1119,7 +1170,7 @@ let h='<div class="top"><h1 class="row">'+icon('book',22)+'Теория</h1><spa
 +'<div class="row" id="syncLine" style="margin-top:9px;gap:8px;font-size:12.5px;color:var(--muted)"></div>'
 +(pd.length?'<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><span class="st local'+(syncing?' pulse':'')+'">'+icon('clock',12)+'ждут файл: '+pd.length+'</span>'
 +(mine.length?'<button class="btn small green" style="margin:0" data-action="lib-push-all">Отправить '+mine.length+' файл(ов)</button>':'<span class="muted">файл на другом устройстве</span>')+'</div>':'')
-+'<div class="muted" style="margin-top:6px">Каталог и доступы живут в Supabase — одинаковы на всех телефонах. Файлы до 30 МБ, ссылки без лимита.</div>'
++'<div class="muted" style="margin-top:6px">Каталог, доступы и страницы учеников живут в Supabase — одинаковы на всех телефонах.</div>'
 +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'
 +'<button class="btn small ghost" style="margin:0" data-action="lib-sync">'+icon('sync',15)+'Обновить сейчас</button>'
 +'<button class="btn small ghost" style="margin:0" data-action="lib-diag">'+icon('shield',15)+'Диагностика</button>'
@@ -1160,7 +1211,7 @@ return h;
 function vAccess(){
 const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
 let h='<div class="top"><h1 class="row">'+icon('shield',22)+'Доступ: '+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-lib">'+icon('left',15)+'В теорию</button></div>'
-+'<div class="muted" style="margin:0 2px 8px">Галочка открывает материал ученику на любом его устройстве. Доступы хранятся в облаке.</div>';
++'<div class="muted" style="margin:0 2px 8px">Галочка открывает материал ученику на его странице и в его приложении.</div>';
 if(!LIB.length)h+='<div class="card empty"><div class="big">'+icon('book',44)+'</div><b>Библиотека пуста</b><div class="muted" style="margin:6px 0 12px">Сначала загрузи материалы во вкладке «Теория».</div></div>';
 ['ОГЭ','ЕГЭ база','ЕГЭ профиль'].forEach(ex=>{
 const items=LIB.filter(m=>m.exam===ex);
@@ -1419,11 +1470,12 @@ function vData(){
 const ks=Object.keys(localStorage).filter(k=>k.indexOf(LSB)===0).sort().reverse();
 const rows=ks.map(k=>{let n=0;try{n=JSON.parse(localStorage.getItem(k)).data.students.length}catch(e){}
 return '<div class="item"><span class="main"><b class="num">'+ruDate(k.slice(LSB.length))+'</b> <span class="muted">учеников: '+n+'</span></span><button class="btn small ghost" data-action="restore" data-key="'+esc(k)+'">'+icon('undo',14)+'Восстановить</button></div>'}).join('');
+const pages=DB.students.filter(s=>s.code).length;
 return '<div class="top"><h1 class="row">'+icon('shield',22)+'Данные и копии</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
 +'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('db',16)+'<b>Общий каталог теории</b></div>'
 +'<div class="muted">Материалов: '+LIB.length+' · файлов в облаке '+mb(libUsed())+' из '+QUOTA_MB+' МБ'+(pendList().length?' · ждут файл: '+pendList().length:'')+'.</div>'
 +'<div class="row" id="syncLine" style="margin-top:8px;gap:8px;font-size:12.5px;color:var(--muted)"></div>'
-+'<div class="muted" style="margin-top:6px">Каталог, доступы и очередь хранятся в Supabase — одинаковы на всех устройствах, экспорт не нужен.</div>'
++'<div class="muted" style="margin-top:6px">Страниц учеников опубликовано: '+pages+'. Каталог, доступы и страницы хранятся в Supabase — одинаковы на всех устройствах.</div>'
 +'<button class="btn block ghost" data-action="nav-lib">'+icon('book',16)+'Открыть теорию</button></div>'
 +'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('cal',16)+'<b>Календарь iPhone</b></div>'
 +'<button class="btn block green" data-action="export-ics">'+icon('export',16)+'Экспорт расписания (.ics)</button></div>'
@@ -1435,7 +1487,7 @@ return '<div class="top"><h1 class="row">'+icon('shield',22)+'Данные и к
 +'<button class="btn block ghost" data-action="import-trigger">'+icon('import',16)+'Импорт JSON</button></div>'
 +'<h2>Автобэкапы (7 дней)</h2><div class="card listcard">'+(rows||'<div class="item muted">Копий пока нет.</div>')+'</div>'
 +'<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Опасная зона</b>'
-+'<div class="muted" style="margin:4px 0 10px">Очистка удалит учеников и занятия на этом телефоне. Общий каталог теории в облаке не тронется.</div>'
++'<div class="muted" style="margin:4px 0 10px">Очистка удалит учеников и занятия на этом телефоне. Общий каталог и страницы в облаке не тронутся.</div>'
 +'<button class="btn block danger" data-action="wipe">'+icon('trash',16)+'Очистить всё</button></div>';
 }
 function renderOverlays(){
@@ -1451,6 +1503,7 @@ if((s.schedule||[]).length)info+='<div class="inforow">'+icon('clock',16)+'<span
 info+='<div class="inforow">'+icon('target',16)+'<span>Начало: <b>'+(ruDate(s.startDate)||'—')+'</b> · '+targetLabel(s)+': <b>'+ruDate(a.target)+'</b></span></div>';
 info+='<div class="inforow">'+icon('wallet',16)+'<span>Внесено: <b>'+money(paidIn(s))+'</b> · проведено на <b>'+money(l.cost)+'</b></span></div>';
 info+='<div class="inforow">'+icon('book',16)+'<span>Теории открыто: <b>'+grantedCount(s)+'</b> материалов</span></div>';
+info+='<div class="inforow">'+icon('mob',16)+'<span>Страница ученика: код <b>'+esc(s.code||'—')+'</b></span></div>';
 if(st!=='active')info+='<div class="inforow">'+icon('pause',16)+'<span>Статус: <b>'+STATUS_LABEL[st]+'</b></span></div>';
 if(s.goal)info+='<div class="inforow">'+icon('target',16)+'<span>'+esc(s.goal)+'</span></div>';
 if(s.notes)info+='<div class="inforow">'+icon('note',16)+'<span class="notes">'+esc(s.notes)+'</span></div>';
@@ -1462,6 +1515,7 @@ h+='<div class="scrim" data-action="drawer-close"></div><aside class="drawer ex-
 +'<span class="grow"><b>Темы: '+t.d+' из '+t.t+'</b><div class="muted">проведено '+l.hours+' ч</div>'
 +'<div class="muted" style="margin-top:4px">'+balChip(s)+'</div></span></div>'
 +(info?'<div class="card">'+info+'</div>':'')
++'<button class="btn block" data-action="page-open" data-id="'+s.id+'">'+icon('mob',16)+'Страница ученика (ссылка)</button>'
 +'<button class="btn block" data-action="access-open" data-id="'+s.id+'">'+icon('book',16)+'Доступ к теории</button>'
 +'<button class="btn block" data-action="report" data-id="'+s.id+'">'+icon('send',16)+'Отчёт родителю за месяц</button>'
 +'<button class="btn block" data-action="analysis" data-id="'+s.id+'">'+icon('chart',16)+'Анализ успеваемости</button>'
@@ -1476,11 +1530,23 @@ h+='<div class="scrim" data-action="drawer-close"></div><aside class="drawer ex-
 +'</aside>';
 } else UI.drawer=null;
 }
-if(UI.modal){h+='<div class="scrim" data-action="form-cancel"></div><div class="modalwrap"><div class="modal">'+(UI.modal.type==='student'?mStudent():UI.modal.type==='report'?mReport():UI.modal.type==='payment'?mPayment():UI.modal.type==='libadd'?mLibAdd():mLesson())+'</div></div>'}
+if(UI.modal){h+='<div class="scrim" data-action="form-cancel"></div><div class="modalwrap"><div class="modal">'+(UI.modal.type==='student'?mStudent():UI.modal.type==='report'?mReport():UI.modal.type==='payment'?mPayment():UI.modal.type==='libadd'?mLibAdd():UI.modal.type==='page'?mPage():mLesson())+'</div></div>'}
 if(UI.confirm){h+='<div class="scrim" data-action="confirm-no"></div><div class="modalwrap"><div class="confirm"><b>'+esc(UI.confirm.msg)+'</b><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn small ghost" data-action="confirm-no">Отмена</button><button class="btn small danger" data-action="confirm-yes">Подтвердить</button></div></div></div>'}
 if(UI.toast){h+='<div class="toast"><span>'+esc(UI.toast.msg)+'</span>'+(UI.toast.undoable?'<button data-action="toast-undo">'+icon('undo',15)+'Вернуть</button>':'')+'<span class="tx" data-action="toast-close">'+icon('x',14)+'</span></div>'}
 L.innerHTML=h;
 const rw=$('#reasonWrap');if(rw){const st=$('#lfStatus');rw.style.display=(st&&st.value==='missed')?'':'none'}
+}
+function mPage(){
+const s=getS(UI.modal.id);if(!s)return'';
+const link=pageLink(s);
+return '<div class="top"><h2 style="margin:0" class="row">'+icon('mob',18)+'Страница ученика</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
++'<div class="muted" style="margin-bottom:8px">'+esc(s.fio)+' · код <b>'+esc(s.code||'—')+'</b>. Ученик видит только прогресс, темы, занятия, домашку и открытые ему материалы. Денег и телефонов там нет.</div>'
++'<label>Ссылка</label><input class="field" readonly value="'+esc(link)+'" onclick="this.select()">'
++'<button class="btn block" data-action="page-publish" data-id="'+s.id+'">'+icon('sync',16)+'Опубликовать сейчас</button>'
++'<button class="btn block green" data-action="page-copy" data-id="'+s.id+'">'+icon('copy',16)+'Скопировать ссылку</button>'
++'<button class="btn block ghost" data-action="page-share" data-id="'+s.id+'">'+icon('send',16)+'Отправить ученику</button>'
++'<button class="btn block ghost" data-action="page-view" data-id="'+s.id+'">'+icon('right',16)+'Открыть страницу</button>'
++'<div class="muted" style="margin-top:8px">Страница обновляется сама при каждой отметке темы, занятия и изменении доступов.</div>';
 }
 function mLibAdd(){
 const kind=UI.modal.kind||'file';
@@ -1541,8 +1607,8 @@ return '<div class="top"><h2 style="margin:0" class="row">'+icon(ed?'edit':'plus
 +'<div class="frm"><div class="grow"><label>Дата начала занятий</label><input class="field" name="startDate" type="date" value="'+esc(s.startDate||'')+'"></div>'
 +'<div class="grow"><label>Дата экзамена / окончания</label><input class="field" name="examDate" type="date" value="'+esc(s.examDate||'')+'"></div></div>'
 +'<label>Занятий на тему по умолчанию</label><input class="field" name="defLessons" inputmode="decimal" value="'+esc(numText(s.defLessons))+'" placeholder="'+(DEF_LESSONS[s.exam]||2)+'">'
-+'<label>Цель</label><input class="field" name="goal" value="'+esc(s.goal)+'">'
-+'<label>Заметки</label><textarea class="field" name="notes">'+esc(s.notes)+'</textarea>'
++'<label>Цель (видна ученику на странице)</label><input class="field" name="goal" value="'+esc(s.goal)+'">'
++'<label>Заметки (только для тебя)</label><textarea class="field" name="notes">'+esc(s.notes)+'</textarea>'
 +(ed?'':'<label class="chk"><input type="checkbox" name="tpl" checked> Загрузить темы по шаблону</label>')
 +'<button class="btn block" type="submit">'+icon('save',16)+'Сохранить</button></form>';
 }
@@ -1565,8 +1631,8 @@ return '<div class="top"><h2 style="margin:0" class="row">'+icon('cal',18)+(ed?'
 +CANCEL_REASONS.map(r=>'<option'+(r===l.reason?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></div>'
 +'<div class="frm"><div class="grow"><label>Длительность, ч</label><select class="field" name="duration">'+opts.map(o=>'<option value="'+o+'"'+(o===dur?' selected':'')+'>'+String(o).replace('.',',')+' ч</option>').join('')+'</select></div>'
 +'<div class="grow"><label>Стоимость, ₽</label><input class="field" name="amount" inputmode="decimal" value="'+esc(numText(amt))+'"></div></div>'
-+'<label>Тема занятия</label><input class="field" name="topic" value="'+esc(l.topic)+'" placeholder="Что прошли">'
-+'<label>Домашнее задание</label><input class="field" name="homework" value="'+esc(l.homework)+'">'
++'<label>Тема занятия (видна ученику)</label><input class="field" name="topic" value="'+esc(l.topic)+'" placeholder="Что прошли">'
++'<label>Домашнее задание (видно ученику)</label><input class="field" name="homework" value="'+esc(l.homework)+'">'
 +'<button class="btn block" type="submit">'+icon('save',16)+'Сохранить занятие</button></form>';
 }
 function icsEscape(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
@@ -1653,8 +1719,73 @@ diagLog='Причина: '+e.message+'\nЧто делать: '+uploadHint(e);
 syncCatalog(true);
 }
 }
+async function studentBoot(){
+document.querySelectorAll('.navpill').forEach(b=>{b.style.display='none'});
+const tb=$('#themeBtn');if(tb)tb.style.display='none';
+$('#appTitle').textContent='Моя страница';
+$('#appSub').textContent='ученик · прогресс · материалы';
+document.title='Моя страница · Репетитор';
+const a=$('#app');
+a.innerHTML='<div class="card empty"><div class="big">'+icon('clock',44)+'</div><b>Открываю страницу…</b></div>';
+try{
+const rows=await pageGet(ST_CODE);
+if(!rows.length){
+a.innerHTML='<div class="card empty"><div class="big">'+icon('ban',44)+'</div><b>Страница не найдена</b>'
++'<div class="muted" style="margin:8px 0">Код '+esc(ST_CODE)+' ещё не опубликован репетитором.</div>'
++'<button class="btn small" data-action="st-refresh">'+icon('sync',15)+'Проверить ещё раз</button></div>';
+return;
+}
+const row=rows[0],p=row.payload||{};
+let mats=[];
+try{const all=await catList();mats=all.filter(m=>(m.grants||[]).indexOf(row.name)>=0)}catch(e){}
+renderStudent(row,p,mats);
+}catch(e){
+a.innerHTML='<div class="card empty"><div class="big">'+icon('shield',44)+'</div><b>Не удалось загрузить</b>'
++'<div class="muted" style="margin:8px 0">'+esc(e.message)+'</div>'
++'<button class="btn small" data-action="st-refresh">'+icon('sync',15)+'Повторить</button></div>';
+}
+}
+function renderStudent(row,p,mats){
+const t=p.progress||{d:0,t:0,p:0};
+const k=EXKEY[p.exam||'']||'none';
+let h='<div class="top"><h1 class="row">'+icon('mob',22)+'Привет, '+esc(row.name)+'!</h1>'
++'<button class="btn small ghost" data-action="st-refresh">'+icon('sync',15)+'Обновить</button></div>'
++'<div class="card row ex-'+k+'"><span class="avatar big">'+esc(initials(row.name))+'</span>'
++'<span class="grow"><span class="row" style="flex-wrap:wrap;gap:6px"><span class="badge"><i></i>'+esc(p.exam||'без экзамена')+'</span><span class="badge grade"><i></i>'+esc(p.grade||'')+' класс</span></span>'
++(p.message?'<div class="muted" style="margin-top:6px">'+esc(p.message)+'</div>':'')+'</span>'
++'<span style="position:relative;width:84px;height:84px;flex:none">'+ring(t.p,84)
++'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px" class="num">'+t.p+'%</span></span></div>'
++'<div class="card"><div class="row">'+icon('target',16)+'<b>Цель: '+esc(p.targetLabel||'')+' — '+ruDate(p.target||'')+'</b></div>'
++'<div class="muted" style="margin-top:4px">Тем пройдено: '+t.d+' из '+t.t+'</div>'
++'<div class="pbar" style="margin-top:8px"><div style="width:'+t.p+'%"></div></div></div>';
+if((p.next||[]).length){
+h+='<h2>Ближайшие занятия</h2><div class="card listcard">'+p.next.map(n=>'<div class="item"><span class="main"><b>'+ruDate(n.date)+'</b>'+(n.time?' <span class="muted">'+esc(n.time)+'</span>':'')+(n.topic?'<div class="muted">'+esc(n.topic)+'</div>':'')+'</span><span class="st plan">'+icon('clock',12)+'план</span></div>').join('')+'</div>';
+}
+if((p.homework||[]).length){
+h+='<h2>Домашние задания</h2><div class="card listcard">'+p.homework.map(x=>'<div class="item"><span class="main"><div class="muted">'+ruDate(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.hw)+'</b></span></div>').join('')+'</div>';
+}
+if((p.schedule||[]).length){
+h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+p.schedule.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
+}
+h+='<h2>Мои темы</h2><div class="card listcard">'+(p.topics||[]).map(x=>{
+let r='<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span><span class="main"><b style="font-weight:'+(x.done?800:500)+'">'+esc(x.n)+'</b></span></div>';
+if(x.subs&&x.subs.length)r+=x.subs.map(y=>'<div class="item subrow"><span class="check '+(y.done?'done':'todo')+'">'+icon(y.done?'checkcircle':'circle',19)+'</span><span class="main">'+esc(y.n)+'</span></div>').join('');
+return r;
+}).join('')+'</div>';
+if(mats.length){
+h+='<h2>Материалы от репетитора</h2><div class="card listcard">'+mats.map(m=>'<div class="item"><span class="main" data-action="st-open" data-url="'+esc(m.url)+'"><b>'+esc(m.title)+'</b><div class="muted">'+esc(m.topic)+' · '+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span><button class="iconbtn" data-action="st-open" data-url="'+esc(m.url)+'">'+icon('right',15)+'</button></div>').join('')+'</div>';
+}
+h+='<div class="muted" style="margin:14px 2px 0;text-align:center">Страница обновлена '+hhmm(Date.now())+' · Репетитор, сборка '+BUILD+'</div>';
+$('#app').innerHTML=h;
+applyUI();
+}
 function doAction(a,ds){
 ds=ds||{};const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null,j=ds.j!=null&&ds.j!==''?+ds.j:null,pid=ds.pid||null,lid=ds.lid||null;
+if(ST_CODE){
+if(a==='st-refresh')studentBoot();
+else if(a==='st-open')window.open(ds.url,'_blank');
+return;
+}
 switch(a){
 case 'nav-home':UI.view='home';UI.drawer=null;renderAll();break;
 case 'nav-lib':UI.view='library';UI.drawer=null;renderAll();syncCatalog(true);break;
@@ -1697,11 +1828,19 @@ if(m.blobKey)idbDel(m.blobKey);
 LIB=LIB.filter(x=>x.id!==lid);
 queueDel(lid);
 save();renderAll();toast('Материал удалён',true);syncCatalog(true)}break}
+case 'page-open':{const s=getS(id);if(s){publishPage(s,true);UI.modal={type:'page',id};renderOverlays()}break}
+case 'page-publish':{const s=getS(id);if(s){publishPage(s).then(ok=>{if(ok)save()});renderOverlays()}break}
+case 'page-copy':{const s=getS(id);if(s){const ta=document.createElement('textarea');ta.value=pageLink(s);ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+try{document.execCommand('copy');toast('Ссылка скопирована — отправь ученику')}catch(e){toast('Скопируй ссылку из поля вручную')}ta.remove()}break}
+case 'page-share':{const s=getS(id);if(!s)break;const txt='Привет! Это твоя страница занятий: '+pageLink(s)+'\nСохранй ссылку — там прогресс, темы, домашка и материалы.';
+if(navigator.share){navigator.share({title:'Моя страница',text:txt,url:pageLink(s)}).catch(()=>{})}
+else{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Текст со ссылкой скопирован')}catch(e){}ta.remove()}break}
+case 'page-view':{const s=getS(id);if(s)window.open(pageLink(s),'_blank');break}
 case 'access-open':UI.view='access';UI.sid=id;UI.drawer=null;renderAll();syncCatalog(true);break;
 case 'access-toggle':{const s=getS(UI.sid),m=LIB.find(x=>x.id===lid);
 if(s&&m){m.grants=m.grants||[];const k=m.grants.indexOf(s.fio);
 if(k>=0)m.grants.splice(k,1);else m.grants.push(s.fio);
-queueOp(m);save();renderAll();toast(k>=0?'Закрыто':'Открыто ученику');syncCatalog(true)}break}
+queueOp(m);save();renderAll();toast(k>=0?'Закрыто':'Открыто ученику');syncCatalog(true);publishPage(s,true)}break}
 case 'view-save':{const n=prompt('Название вида:');if(n&&n.trim()){VIEWS.push({name:n.trim(),filter:UI.filter,stf:UI.stf,sort:UI.sort,q:UI.q});saveViews();renderAll()}break}
 case 'view-apply':{const v=VIEWS.find(x=>x.name===ds.name);if(v){UI.filter=v.filter;UI.stf=v.stf||'active';UI.sort=v.sort;UI.q=v.q;renderAll()}break}
 case 'view-del':VIEWS=VIEWS.filter(x=>x.name!==ds.name);saveViews();renderAll();break;
@@ -1719,7 +1858,7 @@ case 'drawer-lessons':{const s=getS(id);if(s){ensurePlan(s);save()}UI.view='less
 case 'analysis':UI.view='analysis';UI.sid=id;UI.drawer=null;renderAll();break;
 case 'topic-add':{const s=getS(UI.sid);const inp=$('#newTopic');const n=inp?inp.value.trim():'';
 if(!n){toast('Впиши название темы');if(inp)inp.focus();break}
-if(addTopicByName(s,n)){if(inp)inp.value='';renderAll();toast('Тема добавлена')}break}
+if(addTopicByName(s,n)){if(inp)inp.value='';renderAll();toast('Тема добавлена');publishPage(s,true)}break}
 case 'report':UI.modal={type:'report',id};renderOverlays();break;
 case 'report-dl':{const s=getS(UI.modal&&UI.modal.id);if(s){const a2=document.createElement('a');a2.href=reportURL(s);a2.download='report_'+today()+'.png';document.body.appendChild(a2);a2.click();a2.remove();toast('Отчёт сохранён')}break}
 case 'report-share':{const s=getS(UI.modal&&UI.modal.id);if(!s)break;
@@ -1732,7 +1871,7 @@ toast('Скачай картинку');
 case 'drawer-edit':UI.modal={type:'student',id};UI.drawer=null;renderOverlays();break;
 case 'st-pause':{const s=getS(id);if(s){s.status='pause';save();renderAll();toast('На паузе')}break}
 case 'st-done':{const s=getS(id);if(s){s.status='done';save();renderAll();toast('Завершил')}break}
-case 'st-active':{const s=getS(id);if(s){s.status='active';ensurePlan(s);save();renderAll();toast('Снова в работе')}break}
+case 'st-active':{const s=getS(id);if(s){s.status='active';ensurePlan(s);save();renderAll();toast('Снова в работе');publishPage(s,true)}break}
 case 'drawer-delete':{const s=getS(id);UI.confirm={msg:'Удалить ученика «'+(s?s.fio:'')+'»?',a:'student-delete',ds:{id}};renderOverlays();break}
 case 'student-delete':{snapshot();
 const s=getS(id),nm=s?s.fio:'';
@@ -1749,24 +1888,24 @@ case 'payment-del-yes':snapshot();DB.payments=(DB.payments||[]).filter(x=>x.id!=
 case 'topic-toggle':{const s=getS(id);if(s&&s.topics[i]){const t=s.topics[i];
 if(t.subs&&t.subs.length){const nd=!t.done;t.subs.forEach(y=>{y.done=nd;y.date=nd?today():''});t.done=nd;t.date=nd?today():''}
 else{t.done=!t.done;t.date=t.done?today():''}
-save();renderAll()}break}
+save();renderAll();publishPage(s,true)}break}
 case 'sub-toggle':{const s=getS(id);if(s&&s.topics[i]&&s.topics[i].subs&&s.topics[i].subs[j]){const y=s.topics[i].subs[j];
 y.done=!y.done;y.date=y.done?today():'';
 const p=s.topics[i];const all=p.subs.every(z=>z.done);p.done=all;p.date=all?today():'';
-save();renderAll()}break}
+save();renderAll();publishPage(s,true)}break}
 case 'topic-exp':{const k=id+':'+i;UI.exp.has(k)?UI.exp.delete(k):UI.exp.add(k);renderAll();break}
 case 'tless-plus':{const s=getS(id);if(s&&s.topics[i]){s.topics[i].lessons=Math.min(99,Math.round((topicLessons(s.topics[i],s)+0.5)*2)/2);save();renderAll()}break}
 case 'tless-minus':{const s=getS(id);if(s&&s.topics[i]){s.topics[i].lessons=Math.max(0,Math.round((topicLessons(s.topics[i],s)-0.5)*2)/2);save();renderAll()}break}
-case 'topic-del':{const s=getS(id);if(s){snapshot();s.topics.splice(i,1);save();renderAll();toast('Тема удалена',true)}break}
+case 'topic-del':{const s=getS(id);if(s){snapshot();s.topics.splice(i,1);save();renderAll();toast('Тема удалена',true);publishPage(s,true)}break}
 case 'topic-template':{const s=getS(id);if(s&&TPL[s.exam]){const ex=new Set(s.topics.map(x=>x.name.trim().toLowerCase()));let n=0;
 TPL[s.exam].forEach(e=>{const t=tplEntry(e,defLessons(s));if(!ex.has(t.name.trim().toLowerCase())){s.topics.push(t);n++}});
-save();renderAll();toast(n?'Добавлено тем: '+n:'Все темы уже есть')}break}
+save();renderAll();toast(n?'Добавлено тем: '+n:'Все темы уже есть');publishPage(s,true)}break}
 case 'lesson-add':UI.modal={type:'lesson',id};renderOverlays();break;
 case 'lesson-edit':UI.modal={type:'lesson',id,i};renderOverlays();break;
-case 'lesson-held':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='held';l.reason='';
-const created=autoPayment(s,l);save();renderAll();toast(created?'Было · платёж '+money(l.amount)+' создан':'Отмечено: было')}break}
-case 'lesson-missed':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='missed';if(!l.reason)l.reason=CANCEL_REASONS[0];removeAutoPayment(s,l);save();UI.modal={type:'lesson',id,i};renderAll();toast('Не было — уточни причину')}break}
-case 'lesson-del':{const s=getS(id);if(s&&s.lessons[i]){snapshot();removeAutoPayment(s,s.lessons[i]);s.lessons.splice(i,1);sortLessons(s);save();renderAll();toast('Занятие удалено',true)}break}
+case 'lesson-held':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.st='held';l.status='held';l.reason='';
+const created=autoPayment(s,l);save();renderAll();toast(created?'Было · платёж '+money(l.amount)+' создан':'Отмечено: было');publishPage(s,true)}break}
+case 'lesson-missed':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='missed';if(!l.reason)l.reason=CANCEL_REASONS[0];removeAutoPayment(s,l);save();UI.modal={type:'lesson',id,i};renderAll();toast('Не было — уточни причину');publishPage(s,true)}break}
+case 'lesson-del':{const s=getS(id);if(s&&s.lessons[i]){snapshot();removeAutoPayment(s,s.lessons[i]);s.lessons.splice(i,1);sortLessons(s);save();renderAll();toast('Занятие удалено',true);publishPage(s,true)}break}
 case 'move':{const k=DB.order.indexOf(id),jj=k+(+ds.dir);if(k>=0&&jj>=0&&jj<DB.order.length){const tmp=DB.order[k];DB.order[k]=DB.order[jj];DB.order[jj]=tmp;save();renderList()}break}
 case 'export-ics':dl('tutor_schedule.ics',buildICS(),'text/calendar');toast('Файл .ics сохранён');break;
 case 'export-json':dl('tutor_backup_'+today()+'.json',JSON.stringify(DB,null,2),'application/json');toast('Копия сохранена');break;
@@ -1775,11 +1914,11 @@ case 'import-trigger':$('#importFile').click();break;
 case 'import-yes':if(pendingImport){snapshot();DB=pendingImport;migrateAll();LIB=DB.library.slice();LIB.forEach(queueOp);syncOrder();save();renderAll();toast('Данные импортированы');syncCatalog(true)}break;
 case 'restore':UI.confirm={msg:'Восстановить копию от '+ruDate(String(ds.key).slice(LSB.length))+'?',a:'restore-yes',ds:{key:ds.key}};renderOverlays();break;
 case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();LIB=DB.library.slice();syncOrder();save();renderAll();toast('Копия восстановлена')}catch(e){toast('Копия повреждена')}break;
-case 'wipe':UI.confirm={msg:'Очистить учеников и занятия? Общий каталог теории в облаке останется.',a:'wipe-yes',ds:{}};renderOverlays();break;
+case 'wipe':UI.confirm={msg:'Очистить учеников и занятия? Общий каталог и страницы в облаке останутся.',a:'wipe-yes',ds:{}};renderOverlays();break;
 case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:LIB};save();renderAll();toast('Данные очищены',true);break;
 case 'toast-undo':clearTimeout(toastTimer);undo();break;
 case 'toast-close':clearTimeout(toastTimer);UI.toast=null;renderOverlays();break;
-case 'confirm-yes':{const c=UI.confirm;UI.confirm=null;doAction(c.a,c.ds);break}
+case 'confirm-yes':{const c=UI.confirm;UI.confirm=null;doAction(c.a,c.d);break}
 case 'confirm-no':UI.confirm=null;renderOverlays();break;
 }
 }
@@ -1819,7 +1958,7 @@ if(f.id==='studentForm')saveStudent(f);
 else if(f.id==='lessonForm')saveLesson(f);
 else if(f.id==='topicForm'){const s=getS(f.dataset.id);const n=String(new FormData(f).get('name')||'').trim();
 if(!n){toast('Впиши название темы');return}
-if(addTopicByName(s,n)){f.elements.name.value='';renderAll();toast('Тема добавлена')}}
+if(addTopicByName(s,n)){f.elements.name.value='';renderAll();toast('Тема добавлена');publishPage(s,true)}}
 else if(f.id==='paymentForm')savePayment(f);
 else if(f.id==='libForm')saveLib(f);
 });
@@ -1829,7 +1968,7 @@ if(e.key==='Enter'&&e.target&&e.target.id==='newTopic'){e.preventDefault();doAct
 });
 document.addEventListener('pointerdown',e=>{
 const h=e.target.closest('[data-drag]');
-if(!h||UI.sort!=='manual'||UI.view!=='home')return;
+if(!h||UI.sort!=='manual'||UI.view!=='home'||ST_CODE)return;
 const card=h.closest('.scard');if(!card)return;
 e.preventDefault();dragState={card};card.classList.add('dragging');
 document.body.classList.add('dragging');suppressClick=true;
@@ -1894,9 +2033,9 @@ const badSlot=slots.some(sl=>DAYS.indexOf(sl.day)<5&&sl.from<WORK_FROM);
 if(id){const s=getS(id);if(s){const oldRate=s.rate,oldName=s.fio;Object.assign(s,vals);
 if(oldName!==s.fio){LIB.forEach(m=>{const k=(m.grants||[]).indexOf(oldName);if(k>=0){m.grants[k]=s.fio;queueOp(m)}})}
 if(oldRate!==s.rate)s.lessons.forEach(l=>{if(l.status==='plan')l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100});
-ensurePlan(s);save();UI.modal=null;renderAll();toast(badSlot?'Сохранено. Проверь слот раньше 19:00':'Анкета сохранена');syncCatalog(true)}}
+ensurePlan(s);save();UI.modal=null;renderAll();toast(badSlot?'Сохранено. Проверь слот раньше 19:00':'Анкета сохранена');syncCatalog(true);publishPage(s,true)}}
 else{
-const s=Object.assign({id:uid(),created:today(),demo:false,topics:[],lessons:[],grants:[]},vals);
+const s=Object.assign({id:uid(),created:today(),demo:false,code:'',topics:[],lessons:[],grants:[]},vals);
 if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(e=>tplEntry(e,defLessons(s)));
 DB.students.push(s);DB.order.push(s.id);ensurePlan(s);save();UI.modal=null;UI.drawer=s.id;renderAll();toast('Ученик добавлен');
 }
@@ -1918,7 +2057,7 @@ if(old)Object.assign(old,vals);else s.lessons.push(Object.assign({id:uid(),plann
 const cur=old||s.lessons[s.lessons.length-1];
 if(status==='held'&&oldStatus!=='held')autoPayment(s,cur);
 if(status!=='held'&&oldStatus==='held')removeAutoPayment(s,cur);
-sortLessons(s);save();UI.modal=null;renderAll();toast('Занятие сохранено');
+sortLessons(s);save();UI.modal=null;renderAll();toast('Занятие сохранено');publishPage(s,true);
 }
 function dl(name,text,mime){
 const b=new Blob([text],{type:mime+';charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -1927,11 +2066,11 @@ setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},600);
 }
 function exportCSV(){
 const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-const head=['ФИО','Класс','Экзамен','Статус','Телефон','Родитель','Ставка','Занятий в неделю','Проведено ч','Проведено занятий','Отмен','В плане','Внесено','Проведено на','Баланс','Тем пройдено','Тем всего','Прогресс %','Нужно занятий','Теории открыто','Начало','Целевая дата','Заметки'];
+const head=['ФИО','Класс','Экзамен','Статус','Телефон','Родитель','Ставка','Занятий в неделю','Проведено ч','Проведено занятий','Отмен','В плане','Внесено','Проведено на','Баланс','Тем пройдено','Тем всего','Прогресс %','Нужно занятий','Теории открыто','Код страницы','Начало','Целевая дата','Заметки'];
 const lines=[head.map(cell).join(';')];
 DB.students.slice().sort((a,b)=>String(a.fio).localeCompare(String(b.fio),'ru')).forEach(s=>{
 const t=tStats(s),l=lStats(s),nd=neededStats(s);
-lines.push([s.fio,s.grade,s.exam,STATUS_LABEL[s.status||'active'],s.phone,s.parent_phone,s.rate,lessonsPerWeek(s),l.hours,l.held,l.missed,l.plan,paidIn(s),l.cost,balance(s),t.d,t.t,t.p,nd.total,grantedCount(s),s.startDate,targetDate(s),s.notes].map(cell).join(';'))});
+lines.push([s.fio,s.grade,s.exam,STATUS_LABEL[s.status||'active'],s.phone,s.parent_phone,s.rate,lessonsPerWeek(s),l.hours,l.held,l.missed,l.plan,paidIn(s),l.cost,balance(s),t.d,t.t,t.p,nd.total,grantedCount(s),s.code,s.startDate,targetDate(s),s.notes].map(cell).join(';'))});
 dl('tutor_export.csv','\ufeff'+lines.join('\r\n'),'text/csv');
 }
 function importJSON(inp){
@@ -1940,20 +2079,21 @@ r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.students)
 pendingImport=d;UI.confirm={msg:'Заменить данные файлом?',a:'import-yes',ds:{}};renderOverlays()}catch(e){toast('Файл не подходит')}};
 r.readAsText(f);inp.value='';
 }
+if(!ST_CODE){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCatalog(true);checkCloudOnce();startRT()}});
 window.addEventListener('focus',()=>{syncCatalog(true);checkCloudOnce()});
 window.addEventListener('online',()=>{syncCatalog(true);startRT()});
 setInterval(()=>{if(!document.hidden)syncCatalog(false)},6000);
 setInterval(()=>{const l=mineList();if(l.length)l.forEach(m=>pushOne(m,true))},45000);
+}
 window.addEventListener('load',()=>{
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}
+if(ST_CODE){studentBoot();return}
 syncCatalog(true);checkCloudOnce();startRT();
 });
 applyUI();
-renderAll();
-syncCatalog(true);
-checkCloudOnce();
-startRT();
+if(ST_CODE){studentBoot()}
+else{renderAll();syncCatalog(true);checkCloudOnce();startRT()}
 window.__booted=true;
 </script>
 </body>
