@@ -336,6 +336,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok';
+const BUILD='09.12-4';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -504,6 +505,13 @@ cloudChecking=true;
 const ok=await cloudProbe();
 cloudChecking=false;
 if(ok){renderAll();toast('Облако подключено — запись разрешена')}
+}
+async function hardRefresh(){
+try{
+if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs){try{await r.unregister()}catch(e){}}}
+if(window.caches){const ks=await caches.keys();for(const k of ks){try{await caches.delete(k)}catch(e){}}}
+}catch(e){}
+location.replace(location.pathname+'?v='+Date.now());
 }
 async function cloudDiag(out){
 out('1/3 Проверяю сеть…');
@@ -968,7 +976,9 @@ let h='<div class="top"><h1 class="row">'+icon('book',22)+'Теория</h1></di
 +'<button class="btn small green" style="margin:0" data-action="lib-push-all">Отправить сейчас</button></div>':'')
 +'<div class="muted" style="margin-top:6px">Файлы до 30 МБ уходят в облако и открываются с любого телефона. Ссылки — без лимита.</div>'
 +'<button class="btn small ghost block" data-action="lib-diag">'+icon('shield',15)+'Проверить связь с облаком</button>'
-+(diagLog?'<div class="uplog" id="libPageLog">'+esc(diagLog)+'</div>':'')+'</div>'
++'<button class="btn small warn block" data-action="hard-refresh">'+icon('undo',15)+'Обновить приложение (сброс кэша)</button>'
++'<div class="muted" style="margin-top:6px">Сборка: '+BUILD+'</div>'
++'<div class="uplog" id="libPageLog">'+esc(diagLog)+'</div></div>'
 +cloudSetupCard()
 +'<div class="chips">'+['ОГЭ','ЕГЭ база','ЕГЭ профиль'].map(e=>'<button class="chip'+(UI.libExam===e?' on':'')+'" data-action="lib-exam" data-e="'+e+'">'+e+'</button>').join('')+'</div>';
 if(!UI.libTopic){
@@ -1541,12 +1551,14 @@ case 'lib-open':{const m=(DB.library||[]).find(x=>x.id===lid);if(m)openMaterial(
 case 'lib-push':{const m=(DB.library||[]).find(x=>x.id===lid);if(m){toast('Отправляю в облако…');pushOne(m)}break}
 case 'lib-push-all':toast('Проверяю облако…');autoSyncCloud(true).then(()=>{if(localCount())toast('Облако пока не пускает — нажми «Открыть Supabase с запросом»')});break;
 case 'lib-cancel-upload':if(uploadXHR)uploadXHR.abort();break;
+case 'hard-refresh':toast('Сбрасываю кэш…');hardRefresh();break;
 case 'lib-open-sql':[5000,12000,25000,45000,70000,100000].forEach(t=>setTimeout(async()=>{if(cloudOK())return;const ok=await cloudProbe();if(ok){renderAll();await autoSyncCloud(true);toast('Облако подключено — можно грузить файлы')}},t));break;
 case 'lib-copy-sql':{const ta=document.createElement('textarea');ta.value=POLICY_SQL;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
 try{document.execCommand('copy');toast('SQL скопирован')}catch(e){toast('Скопируй SQL из блока вручную')}ta.remove();break}
-case 'lib-diag':{diagLog='';renderAll();const out=t=>{diagLog+=(diagLog?'\n':'')+t;const l=$('#libPageLog');if(l)l.textContent=diagLog};
-cloudDiag(out).then(()=>{if(cloudOK()){autoSyncCloud(true);renderAll()}});break}
-case 'lib-diag-modal':{const l=$('#libModalLog');if(l)l.textContent='';cloudDiag(t=>{if(l)l.textContent+=(l.textContent?'\n':'')+t});break}
+case 'lib-diag':{diagLog='';renderAll();toast('Проверяю связь…');
+const out=t=>{diagLog+=(diagLog?'\n':'')+t;const l=$('#libPageLog');if(l)l.textContent=diagLog};
+cloudDiag(out).then(async()=>{if(cloudOK())await autoSyncCloud(true);renderAll()}).catch(e=>{diagLog+='\nСбой проверки: '+(e&&e.message||e);renderAll()});break}
+case 'lib-diag-modal':{const l=$('#libModalLog');if(l)l.textContent='';cloudDiag(t=>{if(l)l.textContent+=(l.textContent?'\n':'')+t}).then(()=>{if(cloudOK())autoSyncCloud(true)});break}
 case 'lib-del':{const m=(DB.library||[]).find(x=>x.id===lid);if(m){UI.confirm={msg:'Удалить «'+m.title+'» из облака и у всех учеников?',a:'lib-del-yes',ds:{lid}};renderOverlays()}break}
 case 'lib-del-yes':{const m=(DB.library||[]).find(x=>x.id===lid);
 if(m){if(m.path)supaDelete(m.path);if(m.blobKey)idbDel(m.blobKey);
@@ -1790,7 +1802,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoSyncC
 window.addEventListener('focus',()=>{autoSyncCloud(true);checkCloudOnce()});
 window.addEventListener('online',()=>{autoSyncCloud(true);checkCloudOnce()});
 setInterval(()=>{if(pendUpload||localCount())autoSyncCloud(false)},20000);
-window.addEventListener('load',()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});autoSyncCloud(true);checkCloudOnce()});
+window.addEventListener('load',()=>{if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}autoSyncCloud(true);checkCloudOnce()});
 applyUI();
 renderAll();
 window.__booted=true;
