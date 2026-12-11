@@ -340,7 +340,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase';
-const BUILD='18.12-proxy';
+const BUILD='19.12-titles';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -567,7 +567,7 @@ if(x.status>=200&&x.status<300){setCloudOK(true);resolve(x.responseText);return}
 let m='';try{const j=JSON.parse(x.responseText);m=j.message||j.error||''}catch(e){m=x.responseText}
 if(/row-level|policy/i.test(m))setCloudOK(false);
 reject(new Error('HTTP '+x.status+(m?' · '+String(m).slice(0,140):'')))};
-x.onerror=()=>{uploadXHR=null;reject(new Error('СЕРВЕР НЕ ОТВЕТИЛ'))};
+x.onerror=()=>{uploadXHR=null;reject(new Error('СЕРВЕР НЕ ОТВЕТИЛ')）;};
 x.ontimeout=()=>{uploadXHR=null;reject(new Error('ТАЙМАУТ 15 МИН'))};
 x.onabort=()=>{uploadXHR=null;reject(new Error('ОТМЕНЕНО'))};
 x.send(body);
@@ -1269,7 +1269,7 @@ let h='<div class="top"><h1 class="row">'+icon('book',22)+'Теория</h1><spa
 +'<div class="row" id="syncLine" style="margin-top:9px;gap:8px;font-size:12.5px;color:var(--muted)"></div>'
 +(pd.length?'<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><span class="st local'+(syncing?' pulse':'')+'">'+icon('clock',12)+'ждут файл: '+pd.length+'</span>'
 +(mine.length?'<button class="btn small green" style="margin:0" data-action="lib-push-all">Отправить '+mine.length+' файл(ов)</button>':'<span class="muted">файл на другом устройстве</span>')+'</div>'
-+'<div class="muted" style="margin-top:6px">У каждого файла в очереди видна своя причина, если отправка не удалась. Нажми облачко у файла — попробуем сразу.</div>':'')
++'<div class="muted" style="margin-top:6px">Под каждым заданием в очереди написана своя причина, если отправка не удалась. Нажми облачко у задания — попробуем сразу или попросим прикрепить файл.</div>':'')
 +'<div class="muted" style="margin-top:6px">Каталог, доступы и страницы учеников живут в Supabase — одинаковы на всех телефонах.</div>'
 +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'
 +'<button class="btn small ghost" style="margin:0" data-action="lib-sync">'+icon('sync',15)+'Обновить сейчас</button>'
@@ -1813,7 +1813,7 @@ async function pushOne(m,silent){
 let b=null;try{b=await idbGet(m.blobKey)}catch(e){}
 if(!b){
 m.pushErr='Файл не найден в памяти этого телефона — прикрепи заново';
-if(!silent)toast(m.pushErr);
+if(!silent)toast('«'+m.title+'»: '+m.pushErr);
 return 'noblob';
 }
 const path=EXKEY[m.exam]+'/'+uid()+(m.ext||'.pdf');
@@ -1830,7 +1830,7 @@ return 'ok';
 m.pushErr=String(e&&e.message||e);
 m.nextTry=Date.now()+300000;
 save();
-if(!silent)toast('Облако: '+m.pushErr);
+if(!silent)toast('«'+m.title+'»: облако — '+m.pushErr);
 return 'err';
 }
 }
@@ -1873,7 +1873,7 @@ const key='f'+uid();
 try{await idbPut(key,file)}catch(e2){}
 Object.assign(meta,{storage:'pending',blobKey:key,pushErr:String(e&&e.message||e)});
 LIB.push(meta);queueOp(meta);save();UI.modal=null;renderAll();
-toast('Запись в каталоге есть, файл в очереди. Причина: '+meta.pushErr);
+toast('«'+title+'»: запись в каталоге есть, файл в очереди');
 diagLog='Причина: '+e.message+'\nЧто делать: '+uploadHint(e);
 syncCatalog(true);
 }
@@ -1988,16 +1988,18 @@ case 'lib-add-file':UI.modal={type:'libadd',kind:'file',exam:UI.libExam,topic:UI
 case 'lib-add-link':UI.modal={type:'libadd',kind:'link',exam:UI.libExam,topic:UI.libTopic,sub:UI.libSub||''};renderOverlays();break;
 case 'lib-open':{const m=LIB.find(x=>x.id===lid);if(m)openMaterial(m);break}
 case 'lib-push':{const m=LIB.find(x=>x.id===lid);if(m){toast('Отправляю в облако…');
-pushOne(m).then(r=>{if(r==='noblob'){reattachId=lid;const inp=$('#reattachFile');if(inp)inp.click()}})}break}
+pushOne(m).then(r=>{if(r==='noblob'){reattachId=lid;toast('Прикрепи файл для «'+m.title+'» — сейчас откроется выбор файла');const inp=$('#reattachFile');if(inp)inp.click()}})}break}
 case 'lib-push-all':{const list=mineList();
 if(!list.length){toast('Все файлы уже в облаке');break}
 toast('Отправляю '+list.length+' файл(ов)…');
-(async()=>{let ok=0,nob=0,err=0,firstErr='';
-for(const m of list){const r=await pushOne(m,true);if(r==='ok')ok++;else if(r==='noblob'){nob++;if(!firstErr)firstErr=m.pushErr}else{err++;if(!firstErr)firstErr=m.pushErr}}
+(async()=>{let ok=0;const nob=[],errL=[];let firstErr='';
+for(const m of list){const r=await pushOne(m,true);if(r==='ok')ok++;else if(r==='noblob')nob.push(m.title);else{errL.push(m.title);if(!firstErr)firstErr=m.pushErr}}
 renderAll();
-if(ok)toast('Отправлено: '+ok+(nob+err?' · не ушло: '+(nob+err):''));
-else if(nob&&!err)toast('Файла нет в памяти этого телефона: нажми облачко у материала и прикрепи файл заново');
-else toast('Не ушло: '+(firstErr||'неизвестная ошибка'));
+const nm=a=>a.slice(0,3).map(t=>'«'+t+'»').join(', ')+(a.length>3?' и ещё '+(a.length-3):'');
+if(ok&&!nob.length&&!errL.length)toast('Отправлено: '+ok);
+else if(ok)toast('Отправлено: '+ok+' · не ушло: '+nm(nob.concat(errL)));
+else if(nob.length&&!errL.length)toast('Файл не в памяти телефона: '+nm(nob)+' — нажми облачко у задания и прикрепи заново');
+else toast('Не ушло: '+nm(nob.concat(errL))+' · '+(firstErr||'ошибка сети'));
 })();break}
 case 'lib-sync':toast('Обновляю каталог…');syncCatalog(true).then(()=>{renderAll();toast((catErr||pgErr)?'Часть таблиц не готова — выполни SQL':'Каталог обновлён')});break;
 case 'lib-cancel-upload':if(uploadXHR)uploadXHR.abort();break;
@@ -2051,7 +2053,7 @@ syncOrder();save();UI.bulk=false;UI.sel.clear();renderAll();toast('Удален�
 case 'open':if(UI.bulk){UI.sel.has(id)?UI.sel.delete(id):UI.sel.add(id);renderList()}else{UI.drawer=id;renderOverlays()}break;
 case 'drawer-close':UI.drawer=null;renderOverlays();break;
 case 'drawer-topics':UI.view='topics';UI.sid=id;UI.drawer=null;renderAll();break;
-case 'drawer-lessons':{const s=getS(id);if(s){ensurePlan(s);save()}UI.view='lessons';UI.sid=id;UI.drawer=null;renderAll();break}
+case 'drawer-lessons':{const s=getS(id);if(s){ensurePlan(s);save()}UI.view='lessons';UI.sid=id;UI.drawer=null;renderAll();break;
 case 'analysis':UI.view='analysis';UI.sid=id;UI.drawer=null;renderAll();break;
 case 'topic-add':{const s=getS(UI.sid);const inp=$('#newTopic');const n=inp?inp.value.trim():'';
 if(!n){toast('Впиши название темы');if(inp)inp.focus();break}
@@ -2149,7 +2151,7 @@ const key=m.blobKey||('f'+uid());
 try{await idbPut(key,f)}catch(er){toast('Не удалось сохранить файл в память телефона');return}
 m.blobKey=key;m.size=f.size;m.mime=f.type||m.mime||'';m.ext=(f.name.match(/\.[a-z0-9]+$/i)||['.pdf'])[0].toLowerCase();
 delete m.pushErr;delete m.nextTry;
-save();toast('Файл прикреплён — отправляю…');
+save();toast('Файл прикреплён к «'+m.title+'» — отправляю…');
 const r=await pushOne(m);
 if(r==='ok')syncCatalog(true);
 renderAll();
