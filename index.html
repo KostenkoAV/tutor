@@ -340,7 +340,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase';
-const BUILD='19.12-titles';
+const BUILD='20.12-fallback';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -349,10 +349,80 @@ const FILE_MAX=30*1024*1024;
 const QUOTA_MB=1024;
 const NET_MS=25000;
 let API_BASE=(()=>{try{return localStorage.getItem(LSAPI)||''}catch(e){return ''}})();
-function apiBase(){return (API_BASE||SUPA_URL).replace(/\/+$/,'')}
+let RT_BASE=null;
+function apiBase(){return (RT_BASE||API_BASE||SUPA_URL).replace(/\/+$/,'')}
 function setApiBase(v){
 API_BASE=String(v||'').trim().replace(/\/+$/,'');
+RT_BASE=null;
 try{if(API_BASE)localStorage.setItem(LSAPI,API_BASE);else localStorage.removeItem(LSAPI)}catch(e){}
+}
+const isNet=e=>!!(e&&(e.name==='AbortError'||/Failed to fetch|Load failed|Network request failed|СЕРВЕР НЕ ОТВЕТИЛ|ТАЙМАУТ/i.test(String(e&&e.message||e))));
+function otherBaseOf(base){return base===SUPA_URL?(API_BASE||'').replace(/\/+$/,''):SUPA_URL}
+function fetchT(url,opts,ms){
+ms=ms||NET_MS;
+const c=new AbortController();
+const t=setTimeout(()=>c.abort(),ms);
+const o=Object.assign({},opts||{},{signal:c.signal});
+return fetch(url,o).then(r=>{clearTimeout(t);return r},e=>{clearTimeout(t);throw e});
+}
+const netErr=e=>(e&&e.name==='AbortError')?'таймаут сети '+Math.round(NET_MS/1000)+' c — сервер не ответил (часто на мобильном интернете)':String(e&&e.message||e);
+async function netPath(path,opts,ms){
+const b=apiBase();
+try{const r=await fetchT(b+path,opts,ms);RT_BASE=b;return r}
+catch(e){
+if(!isNet(e))throw e;
+const ob=otherBaseOf(b);
+if(!ob)throw e;
+const r=await fetchT(ob+path,opts,ms);RT_BASE=ob;return r;
+}
+}
+function supaUpload(path,body,mime,onProgress){
+return new Promise((resolve,reject)=>{
+const attempt=(base,retried)=>{
+const x=new XMLHttpRequest();uploadXHR=x;
+x.open('POST',base+'/storage/v1/object/'+SUPA_BUCKET+'/'+path,true);
+x.setRequestHeader('apikey',SUPA_KEY);
+x.setRequestHeader('Authorization','Bearer '+SUPA_KEY);
+x.setRequestHeader('Content-Type',mime||'application/octet-stream');
+x.setRequestHeader('x-upsert','true');
+x.timeout=900000;
+if(x.upload&&onProgress)x.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded,e.total)};
+x.onload=()=>{uploadXHR=null;RT_BASE=base;
+if(x.status>=200&&x.status<300){setCloudOK(true);resolve(x.responseText);return}
+let m='';try{const j=JSON.parse(x.responseText);m=j.message||j.error||''}catch(e){m=x.responseText}
+if(/row-level|policy/i.test(m))setCloudOK(false);
+reject(new Error('HTTP '+x.status+(m?' · '+String(m).slice(0,140):'')))};
+x.onerror=()=>{uploadXHR=null;const ob=retried?'':otherBaseOf(base);if(ob){attempt(ob,true);return}reject(new Error('СЕРВЕР НЕ ОТВЕТИЛ'))};
+x.ontimeout=()=>{uploadXHR=null;const ob=retried?'':otherBaseOf(base);if(ob){attempt(ob,true);return}reject(new Error('ТАЙМАУТ 15 МИН'))};
+x.onabort=()=>{uploadXHR=null;reject(new Error('ОТМЕНЕНО'))};
+x.send(body);
+};
+attempt(apiBase(),false);
+});
+}
+async function supaDelete(path){
+try{const r=await netPath('/storage/v1/object/'+SUPA_BUCKET+'/'+path,{method:'DELETE',headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY}},15000);return r.ok}catch(e){return false}
+}
+function supaPublic(path){return SUPA_URL+'/storage/v1/object/public/'+SUPA_BUCKET+'/'+path}
+function pubUrl(m){if(m&&m.path)return apiBase()+'/storage/v1/object/public/'+SUPA_BUCKET+'/'+m.path;return m?m.url:''}
+const isRLS=e=>/row-level|policy|HTTP 40[013]/i.test(String(e&&e.message||e));
+const noTbl=e=>/PGRST205|42P01|42703|Could not find the table|does not exist|schema cache/i.test(String(e&&e.message||e));
+function uploadHint(e){
+const m=String(e&&e.message||e);
+if(noTbl(e))return 'Таблицы или колонка sub не созданы. Выполни SQL из карточки настройки (один раз).';
+if(/ОТМЕНЕНО/.test(m))return 'Загрузка отменена тобой.';
+if(isRLS(e))return 'Облако не разрешает запись. Нажми «Открыть Supabase с запросом» → Run (один раз).';
+if(/HTTP 404/.test(m))return 'Бакет theory не найден — создай его в Supabase → Storage (Public).';
+if(/HTTP 413/.test(m))return 'Файл больше лимита бакета — сожми PDF или разбей на части.';
+if(/HTTP 5\d\d/.test(m))return 'Ошибка Supabase. Проверь, не на паузе ли проект (Restore в дашборде).';
+if(/таймаут сети/i.test(m))return 'Сеть не отвечает (LTE / блокировка оператора). Повторим автоматически; поможет Wi-Fi, VPN или свой домен прокси.';
+if(/СЕРВЕР НЕ ОТВЕТИЛ|Failed to fetch|Load failed/i.test(m))return 'Нет ответа от сервера: оператор режет адрес. На Wi-Fi приложение само перейдёт на прямое подключение, на LTE нужен VPN или свой домен прокси.';
+if(/ТАЙМАУТ/.test(m))return 'Не успело за 15 минут: файл большой для мобильной сети. Подключи Wi-Fi и нажми облачко ещё раз.';
+return 'Сохранено локально, отправим автоматически.';
+}
+function pageHint(e){
+if(noTbl(e))return 'В Supabase нет таблицы student_pages. Открой приложение репетитора → «Теория» → карточка «Подключить облако» → Run SQL один раз.';
+return String(e&&e.message||e);
 }
 const SETUP_SQL=[
 "create table if not exists public.theory_items(",
@@ -544,95 +614,6 @@ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('IndexedDB н
 async function idbPut(k,blob){const d=await idbOpen();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(blob,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})}
 async function idbGet(k){const d=await idbOpen();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}
 async function idbDel(k){try{const d=await idbOpen();return new Promise(res=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)})}catch(e){return false}}
-function fetchT(url,opts,ms){
-ms=ms||NET_MS;
-const c=new AbortController();
-const t=setTimeout(()=>c.abort(),ms);
-const o=Object.assign({},opts||{},{signal:c.signal});
-return fetch(url,o).then(r=>{clearTimeout(t);return r},e=>{clearTimeout(t);throw e});
-}
-const netErr=e=>(e&&e.name==='AbortError')?'таймаут сети '+Math.round(NET_MS/1000)+' c — сервер не ответил (часто на мобильном интернете)':String(e&&e.message||e);
-function supaUpload(path,body,mime,onProgress){
-return new Promise((resolve,reject)=>{
-const x=new XMLHttpRequest();uploadXHR=x;
-x.open('POST',apiBase()+'/storage/v1/object/'+SUPA_BUCKET+'/'+path,true);
-x.setRequestHeader('apikey',SUPA_KEY);
-x.setRequestHeader('Authorization','Bearer '+SUPA_KEY);
-x.setRequestHeader('Content-Type',mime||'application/octet-stream');
-x.setRequestHeader('x-upsert','true');
-x.timeout=900000;
-if(x.upload&&onProgress)x.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded,e.total)};
-x.onload=()=>{uploadXHR=null;
-if(x.status>=200&&x.status<300){setCloudOK(true);resolve(x.responseText);return}
-let m='';try{const j=JSON.parse(x.responseText);m=j.message||j.error||''}catch(e){m=x.responseText}
-if(/row-level|policy/i.test(m))setCloudOK(false);
-reject(new Error('HTTP '+x.status+(m?' · '+String(m).slice(0,140):'')))};
-x.onerror=()=>{uploadXHR=null;reject(new Error('СЕРВЕР НЕ ОТВЕТИЛ')）;};
-x.ontimeout=()=>{uploadXHR=null;reject(new Error('ТАЙМАУТ 15 МИН'))};
-x.onabort=()=>{uploadXHR=null;reject(new Error('ОТМЕНЕНО'))};
-x.send(body);
-});
-}
-async function supaDelete(path){
-try{const r=await fetchT(apiBase()+'/storage/v1/object/'+SUPA_BUCKET+'/'+path,{method:'DELETE',headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY}},15000);return r.ok}catch(e){return false}
-}
-function supaPublic(path){return SUPA_URL+'/storage/v1/object/public/'+SUPA_BUCKET+'/'+path}
-function pubUrl(m){if(m&&m.path)return apiBase()+'/storage/v1/object/public/'+SUPA_BUCKET+'/'+m.path;return m?m.url:''}
-const isRLS=e=>/row-level|policy|HTTP 40[013]/i.test(String(e&&e.message||e));
-const noTbl=e=>/PGRST205|42P01|42703|Could not find the table|does not exist|schema cache/i.test(String(e&&e.message||e));
-function uploadHint(e){
-const m=String(e&&e.message||e);
-if(noTbl(e))return 'Таблицы или колонка sub не созданы. Выполни SQL из карточки настройки (один раз).';
-if(/ОТМЕНЕНО/.test(m))return 'Загрузка отменена тобой.';
-if(isRLS(e))return 'Облако не разрешает запись. Нажми «Открыть Supabase с запросом» → Run (один раз).';
-if(/HTTP 404/.test(m))return 'Бакет theory не найден — создай его в Supabase → Storage (Public).';
-if(/HTTP 413/.test(m))return 'Файл больше лимита бакета — сожми PDF или разбей на части.';
-if(/HTTP 5\d\d/.test(m))return 'Ошибка Supabase. Проверь, не на паузе ли проект (Restore в дашборде).';
-if(/таймаут сети/i.test(m))return 'Сеть не отвечает (LTE / роуминг / блокировка оператора). Повторим автоматически; на Wi-Fi или через прокси обычно проходит.';
-if(/СЕРВЕР НЕ ОТВЕТИЛ|Failed to fetch|Load failed/i.test(m))return 'Нет ответа от сервера: проект на паузе, слабый LTE или оператор режет адрес. Попробуй включить прокси в «Данные».';
-if(/ТАЙМАУТ/.test(m))return 'Не успело за 15 минут: файл большой для мобильной сети. Подключи Wi-Fi и нажми облачко ещё раз.';
-return 'Сохранено локально, отправим автоматически.';
-}
-function pageHint(e){
-if(noTbl(e))return 'В Supabase нет таблицы student_pages. Открой приложение репетитора → «Теория» → карточка «Подключить облако» → Run SQL один раз.';
-return String(e&&e.message||e);
-}
-const rH=x=>Object.assign({'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},x||{});
-async function rErr(r){let m='';try{const j=await r.json();m=j.message||j.hint||j.error||''}catch(e){}return 'HTTP '+r.status+(m?' · '+String(m).slice(0,160):'')}
-async function catList(){
-const r=await fetchT(apiBase()+'/rest/v1/'+TBL+'?select=*&order=added.asc,title.asc',{headers:rH()});
-if(!r.ok)throw new Error(await rErr(r));
-return await r.json();
-}
-async function catUp(rows){
-const r=await fetchT(apiBase()+'/rest/v1/'+TBL,{method:'POST',headers:rH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
-if(!r.ok)throw new Error(await rErr(r));
-}
-async function catDel(id){
-const r=await fetchT(apiBase()+'/rest/v1/'+TBL+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:rH({'Prefer':'return=minimal'})});
-if(!r.ok&&r.status!==404)throw new Error(await rErr(r));
-}
-async function pageUp(rows){
-const r=await fetchT(apiBase()+'/rest/v1/'+PTBL,{method:'POST',headers:rH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
-if(!r.ok)throw new Error(await rErr(r));
-}
-async function pageGet(code){
-const r=await fetchT(apiBase()+'/rest/v1/'+PTBL+'?code=eq.'+encodeURIComponent(code)+'&select=*',{headers:rH()});
-if(!r.ok)throw new Error(await rErr(r));
-return await r.json();
-}
-const rowOf=m=>({id:m.id,exam:m.exam||'',topic:m.topic||'',sub:m.sub||'',title:m.title||'',kind:m.kind||'file',storage:m.storage||'cloud',
-url:m.url||null,path:m.path||null,size:m.size||0,ext:m.ext||null,mime:m.mime||null,added:m.added||today(),
-grants:Array.isArray(m.grants)?m.grants:[],updated_at:new Date().toISOString()});
-const norm=r=>({id:r.id,exam:r.exam||'',topic:r.topic||'',sub:r.sub||'',title:r.title||'',kind:r.kind||'file',storage:r.storage||'cloud',
-url:r.url||'',path:r.path||'',size:Number(r.size)||0,ext:r.ext||'',mime:r.mime||'',added:r.added||today(),
-grants:Array.isArray(r.grants)?r.grants:[]});
-function migrateLibItem(m){
-let ch=false;
-if(m.sub==null){m.sub='';ch=true}
-if(OGE_OLD_RE.test(m.topic||'')){m.topic=OGE_MERGED;ch=true}
-return ch;
-}
 async function cloudProbe(){
 const p='test/'+uid()+'.txt';
 try{await supaUpload(p,new Blob(['ok'],{type:'text/plain'}),'text/plain',null);await supaDelete(p);setCloudOK(true);return true}
@@ -652,12 +633,48 @@ if(window.caches){const ks=await caches.keys();for(const k of ks){try{await cach
 }catch(e){}
 location.replace(location.pathname+'?v='+Date.now());
 }
+const rH=x=>Object.assign({'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},x||{});
+async function rErr(r){let m='';try{const j=await r.json();m=j.message||j.hint||j.error||''}catch(e){}return 'HTTP '+r.status+(m?' · '+String(m).slice(0,160):'')}
+async function catList(){
+const r=await netPath('/rest/v1/'+TBL+'?select=*&order=added.asc,title.asc',{headers:rH()});
+if(!r.ok)throw new Error(await rErr(r));
+return await r.json();
+}
+async function catUp(rows){
+const r=await netPath('/rest/v1/'+TBL,{method:'POST',headers:rH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
+if(!r.ok)throw new Error(await rErr(r));
+}
+async function catDel(id){
+const r=await netPath('/rest/v1/'+TBL+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:rH({'Prefer':'return=minimal'})});
+if(!r.ok&&r.status!==404)throw new Error(await rErr(r));
+}
+async function pageUp(rows){
+const r=await netPath('/rest/v1/'+PTBL,{method:'POST',headers:rH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
+if(!r.ok)throw new Error(await rErr(r));
+}
+async function pageGet(code){
+const r=await netPath('/rest/v1/'+PTBL+'?code=eq.'+encodeURIComponent(code)+'&select=*',{headers:rH()});
+if(!r.ok)throw new Error(await rErr(r));
+return await r.json();
+}
+const rowOf=m=>({id:m.id,exam:m.exam||'',topic:m.topic||'',sub:m.sub||'',title:m.title||'',kind:m.kind||'file',storage:m.storage||'cloud',
+url:m.url||null,path:m.path||null,size:m.size||0,ext:m.ext||null,mime:m.mime||null,added:m.added||today(),
+grants:Array.isArray(m.grants)?m.grants:[],updated_at:new Date().toISOString()});
+const norm=r=>({id:r.id,exam:r.exam||'',topic:r.topic||'',sub:r.sub||'',title:r.title||'',kind:r.kind||'file',storage:r.storage||'cloud',
+url:r.url||'',path:r.path||'',size:Number(r.size)||0,ext:r.ext||'',mime:r.mime||'',added:r.added||today(),
+grants:Array.isArray(r.grants)?r.grants:[]});
+function migrateLibItem(m){
+let ch=false;
+if(m.sub==null){m.sub='';ch=true}
+if(OGE_OLD_RE.test(m.topic||'')){m.topic=OGE_MERGED;ch=true}
+return ch;
+}
 async function cloudDiag(out){
-out('1/5 Проверяю сеть… адрес: '+apiBase()+(API_BASE?' (прокси)':' (напрямую)'));
+out('1/5 Проверяю сеть… адрес: '+apiBase()+(API_BASE?(apiBase()===SUPA_URL?' (напрямую: прокси недоступен, сработал автоfallback)':' (прокси)'):' (напрямую)'));
 if(!navigator.onLine){out('1/5 Телефон офлайн.');return}
 const t0=Date.now();
-try{const r=await fetchT(apiBase()+'/storage/v1/object/public/'+SUPA_BUCKET+'/__ping__',{},15000);out('1/5 Облако ответило (HTTP '+r.status+') за '+(Date.now()-t0)+' мс — проект жив.')}
-catch(e){out('1/5 Облако НЕ ответило за '+(Date.now()-t0)+' мс: '+netErr(e));out('→ На LTE: включи прокси в «Данные», либо проверь «Частный реле» (iCloud) и «Экономию данных» для сотовой сети.');return}
+try{const r=await netPath('/storage/v1/object/public/'+SUPA_BUCKET+'/__ping__',{},15000);out('1/5 Облако ответило (HTTP '+r.status+') за '+(Date.now()-t0)+' мс через '+apiBase())}
+catch(e){out('1/5 Облако НЕ ответило за '+(Date.now()-t0)+' мс: '+netErr(e));out('→ На LTE: VPN или свой домен прокси (workers.dev в РФ заблокирован). На Wi-Fi должно работать напрямую.');return}
 out('2/5 Пробная запись файла…');
 out(await cloudProbe()?'2/5 Запись файлов работает ✔':'2/5 Запись файлов запрещена → выполни SQL настройки.');
 out('3/5 Каталог теории…');
@@ -678,9 +695,10 @@ function paintSync(){
 const el=$('#syncLine');if(!el)return;
 const bad=catErr==='table'||pgErr==='table';
 const dot=bad?'err':(catErr?'off':(lastSync?'on':''));
+const via=API_BASE?(apiBase()===SUPA_URL?' · напрямую (прокси недоступен)':' · прокси'):'';
 const txt=bad?'часть таблиц не создана — выполни SQL ниже'
 :(catErr?'нет связи: '+catErr+' · показана локальная копия'
-:(lastSync?'синхронизировано '+hhmm(lastSync)+(rtSock?' · realtime':' · авто 6 с')+(API_BASE?' · прокси':''):'подключение…'));
+:(lastSync?'синхронизировано '+hhmm(lastSync)+(rtSock?' · realtime':' · авто 6 с')+via:'подключение…'));
 el.innerHTML='<span class="dot '+dot+(syncing?' pulse':'')+'"></span><span>'+esc(txt)+'</span>';
 }
 function softRender(){if(ST_CODE)return;if(UI.modal||UI.drawer){paintSync();return}renderAll()}
@@ -1602,13 +1620,13 @@ const pages=DB.students.filter(s=>s.code).length;
 const base=appBase();
 return '<div class="top"><h1 class="row">'+icon('shield',22)+'Данные и копии</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
 +'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('cloud',16)+'<b>Подключение к облаку</b>'
-+(API_BASE?'<span class="st cloud" style="margin-left:auto">через прокси</span>':'<span class="st wait" style="margin-left:auto">напрямую</span>')+'</div>'
-+'<div class="muted">Текущий адрес: <b>'+esc(apiBase())+'</b>. Если на мобильном интернете облако напрямую недоступно (оператор режет supabase.co), включи подключение через свой Cloudflare Worker — и VPN не понадобится.</div>'
-+'<label>URL воркера (https://….workers.dev или свой домен)</label><input class="field" id="apiBaseInput" placeholder="https://tutor-proxy.имя.workers.dev" value="'+esc(API_BASE)+'">'
++(API_BASE?'<span class="st cloud" style="margin-left:auto">прокси: '+esc(apiBase().replace('https://',''))+'</span>':'<span class="st wait" style="margin-left:auto">напрямую</span>')+'</div>'
++'<div class="muted">Текущий адрес: <b>'+esc(apiBase())+'</b>. Если прокси недоступен (workers.dev заблокирован в РФ), приложение само переходит на прямое подключение. Для LTE без VPN привяжи к воркеру свой домен в Cloudflare (Settings → Domains & Routes) и вставь его сюда.</div>'
++'<label>URL прокси (https://…)</label><input class="field" id="apiBaseInput" placeholder="https://proxy.твойдомен.ru" value="'+esc(API_BASE)+'">'
 +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small green" style="margin:0" data-action="api-enable">'+icon('check',15)+'Включить через прокси</button>'
 +(API_BASE?'<button class="btn small warn" style="margin:0" data-action="api-disable">'+icon('undo',15)+'Выключить прокси (напрямую)</button>':'')
 +'<button class="btn small ghost" style="margin:0" data-action="api-test">'+icon('shield',15)+'Проверить прокси</button></div>'
-+'<div class="muted" style="margin-top:6px">Переключение мгновенное и хранится на этом телефоне. Файлы при этом продолжают лежать в Supabase — прокси только транспорт.</div></div>'
++'<div class="muted" style="margin-top:6px">Переключение мгновенное и хранится на этом телефоне. Файлы продолжают лежать в Supabase — прокси только транспорт.</div></div>'
 +'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('db',16)+'<b>Общий каталог теории</b></div>'
 +'<div class="muted">Материалов: '+LIB.length+' · файлов в облаке '+mb(libUsed())+' из '+QUOTA_MB+' МБ'+(pendList().length?' · ждут файл: '+pendList().length:'')+'.</div>'
 +'<div class="row" id="syncLine" style="margin-top:8px;gap:8px;font-size:12.5px;color:var(--muted)"></div>'
@@ -1970,15 +1988,15 @@ case 'install-dismiss':try{localStorage.setItem(LSI,'1')}catch(e){}renderAll();b
 case 'filter':UI.filter=ds.f;renderAll();break;
 case 'stfilter':UI.stf=ds.f;renderAll();break;
 case 'api-enable':{const inp=$('#apiBaseInput');const v=inp?inp.value.trim():'';
-if(!/^https?:\/\//i.test(v)){toast('Вставь URL воркера вида https://…');break}
+if(!/^https?:\/\//i.test(v)){toast('Вставь URL прокси вида https://…');break}
 setApiBase(v);toast('Подключение через прокси включено');renderAll();syncCatalog(true);break}
 case 'api-disable':setApiBase('');toast('Прямое подключение к облаку');renderAll();syncCatalog(true);break;
 case 'api-test':{const inp=$('#apiBaseInput');const v=(inp?inp.value.trim():'')||API_BASE;
-if(!v){toast('Сначала вставь URL воркера');break}
+if(!v){toast('Сначала вставь URL прокси');break}
 toast('Проверяю прокси…');
 fetchT(v.replace(/\/+$/,'')+'/rest/v1/'+TBL+'?select=id&limit=1',{headers:rH()},15000)
 .then(r=>toast(r.ok?'Прокси отвечает ✔ (HTTP '+r.status+')':'Прокси ответил ошибкой: HTTP '+r.status))
-.catch(e=>toast('Прокси недоступен: '+netErr(e)));break}
+.catch(e=>toast('Прокси недоступен с этой сети: '+netErr(e)+' (workers.dev в РФ заблокирован — нужен свой домен)'));break}
 case 'lib-exam':UI.libExam=ds.e;UI.libTopic=null;UI.libSub=null;renderAll();break;
 case 'lib-topic':UI.libTopic=ds.t;UI.libSub=null;renderAll();break;
 case 'lib-back':UI.libTopic=null;UI.libSub=null;renderAll();break;
@@ -1993,7 +2011,7 @@ case 'lib-push-all':{const list=mineList();
 if(!list.length){toast('Все файлы уже в облаке');break}
 toast('Отправляю '+list.length+' файл(ов)…');
 (async()=>{let ok=0;const nob=[],errL=[];let firstErr='';
-for(const m of list){const r=await pushOne(m,true);if(r==='ok')ok++;else if(r==='noblob')nob.push(m.title);else{errL.push(m.title);if(!firstErr)firstErr=m.pushErr}}
+for(const m of list){const r=await pushOne(m,true);if(r==='ok')ok++;else if(r==='noblob'){nob.push(m.title);if(!firstErr)firstErr=m.pushErr}else{errL.push(m.title);if(!firstErr)firstErr=m.pushErr}}
 renderAll();
 const nm=a=>a.slice(0,3).map(t=>'«'+t+'»').join(', ')+(a.length>3?' и ещё '+(a.length-3):'');
 if(ok&&!nob.length&&!errL.length)toast('Отправлено: '+ok);
@@ -2053,7 +2071,7 @@ syncOrder();save();UI.bulk=false;UI.sel.clear();renderAll();toast('Удален�
 case 'open':if(UI.bulk){UI.sel.has(id)?UI.sel.delete(id):UI.sel.add(id);renderList()}else{UI.drawer=id;renderOverlays()}break;
 case 'drawer-close':UI.drawer=null;renderOverlays();break;
 case 'drawer-topics':UI.view='topics';UI.sid=id;UI.drawer=null;renderAll();break;
-case 'drawer-lessons':{const s=getS(id);if(s){ensurePlan(s);save()}UI.view='lessons';UI.sid=id;UI.drawer=null;renderAll();break;
+case 'drawer-lessons':{const s=getS(id);if(s){ensurePlan(s);save()}UI.view='lessons';UI.sid=id;UI.drawer=null;renderAll();break}
 case 'analysis':UI.view='analysis';UI.sid=id;UI.drawer=null;renderAll();break;
 case 'topic-add':{const s=getS(UI.sid);const inp=$('#newTopic');const n=inp?inp.value.trim():'';
 if(!n){toast('Впиши название темы');if(inp)inp.focus();break}
