@@ -340,7 +340,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase';
-const BUILD='20.12-fallback';
+const BUILD='21.12-subtopics';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -490,7 +490,20 @@ const STATUS_LABEL={active:'В работе',pause:'Пауза',done:'Завер
 const SCHOOL_START='2026-09-01';
 const WORK_FROM='19:00';
 const AUTO_NOTE='авто по занятию';
-const OGE_APPL={subs:['Путешествия','Квартиры','Садовые участки','Связь','Шины','Печки']};
+const OGE_APPL={subs:[
+'Путешествие (План местности)',
+'Квартиры',
+'Садовые участки',
+'Тарифы (Связь)',
+'Листы бумаги',
+'Шины',
+'Печки'
+]};
+// Маппинг для миграции старых названий подтем в новые
+const OGE_SUB_RENAME={
+'Путешествия':'Путешествие (План местности)',
+'Связь':'Тарифы (Связь)'
+};
 const OGE_MERGED='Задания 1–5. Прикладные задачи';
 const OGE_OLD_RE=/^Задание [1-5]\. Прикладные задачи$/;
 const TPL={
@@ -666,6 +679,10 @@ grants:Array.isArray(r.grants)?r.grants:[]});
 function migrateLibItem(m){
 let ch=false;
 if(m.sub==null){m.sub='';ch=true}
+// Миграция старых подтем ОГЭ в новые названия
+if(m.topic===OGE_MERGED && m.sub && OGE_SUB_RENAME[m.sub]){
+m.sub=OGE_SUB_RENAME[m.sub];ch=true;
+}
 if(OGE_OLD_RE.test(m.topic||'')){m.topic=OGE_MERGED;ch=true}
 return ch;
 }
@@ -984,15 +1001,45 @@ return{name:e.n,done,date:dt,lessons:def,subs:e.subs.map(x=>({name:x,done,date:d
 function mergeOgeTopics(s){
 const old=s.topics.filter(t=>OGE_OLD_RE.test(t.name||''));
 if(!old.length)return;
-if(old.length===1){old[0].name=OGE_MERGED;if(!old[0].subs)old[0].subs=OGE_APPL.subs.map(x=>({name:x,done:false,date:''}));return}
+if(old.length===1){
+old[0].name=OGE_MERGED;
+if(!old[0].subs)old[0].subs=OGE_APPL.subs.map(x=>({name:x,done:false,date:''}));
+else{
+// Миграция старых подтем в новые названия
+old[0].subs.forEach(y=>{if(OGE_SUB_RENAME[y.name])y.name=OGE_SUB_RENAME[y.name]});
+// Добавить новые подтемы, если их нет
+OGE_APPL.subs.forEach(n=>{if(!old[0].subs.some(y=>y.name===n))old[0].subs.push({name:n,done:false,date:''})});
+}
+return;
+}
 const subMap=new Map();
-old.forEach(t=>{(t.subs||[]).forEach(y=>{const p=subMap.get(y.name)||{name:y.name,done:false,date:''};p.done=p.done||!!y.done;p.date=p.date||y.date||'';subMap.set(y.name,p)})});
+old.forEach(t=>{(t.subs||[]).forEach(y=>{
+// Миграция имён подтем
+const newName=OGE_SUB_RENAME[y.name]||y.name;
+const p=subMap.get(newName)||{name:newName,done:false,date:''};
+p.done=p.done||!!y.done;
+p.date=p.date||y.date||'';
+subMap.set(newName,p);
+})});
 OGE_APPL.subs.forEach(n=>{if(!subMap.has(n))subMap.set(n,{name:n,done:false,date:''})});
 const merged={name:OGE_MERGED,done:false,date:'',lessons:old[0].lessons||defLessons(s),subs:[...subMap.values()]};
 merged.done=merged.subs.every(y=>y.done);
 const idx=s.topics.indexOf(old[0]);
 s.topics=s.topics.filter(t=>old.indexOf(t)<0);
 s.topics.splice(idx,0,merged);
+}
+function migrateTopicSubs(s){
+// Миграция подтем в уже существующих темах учеников (для темы OGE_MERGED)
+if(!s.topics)return;
+s.topics.forEach(t=>{
+if(t.name===OGE_MERGED && t.subs){
+t.subs.forEach(y=>{
+if(OGE_SUB_RENAME[y.name]){
+y.name=OGE_SUB_RENAME[y.name];
+}
+});
+}
+});
 }
 function pagePayload(s){
 const t=tStats(s);
@@ -1098,6 +1145,7 @@ if(l.planned==null)l.planned=false;
 if(!l.id)l.id=uid();
 });
 mergeOgeTopics(s);
+migrateTopicSubs(s);
 ensurePlan(s);
 });
 }
