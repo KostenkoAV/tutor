@@ -147,7 +147,9 @@ background:var(--accent-a);border-radius:999px;padding:6px 12px;font-size:12px;f
 .step{display:flex;align-items:center;gap:6px;flex:none}
 .step button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font-weight:800;cursor:pointer;font-size:15px;line-height:1}
 .step b{min-width:30px;text-align:center;font-size:12.5px}
-.st{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;border:1px solid;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.st{font-size:11px;font-weight:800;border-radius:12px;padding:3px 9px;border:1px solid;display:inline-flex;align-items:center;gap:5px;
+white-space:normal;text-align:left;max-width:100%;min-width:0;line-height:1.35;overflow-wrap:break-word}
+.st .ic{align-self:flex-start;margin-top:1px}
 .st.held{color:var(--good);background:rgba(34,229,132,.12);border-color:rgba(34,229,132,.4)}
 .st.missed{color:var(--bad);background:rgba(255,84,112,.12);border-color:rgba(255,84,112,.4)}
 .st.plan{color:var(--info);background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4)}
@@ -206,7 +208,7 @@ box-shadow:0 6px 16px rgba(0,0,0,var(--glowB)),inset 0 -10px 16px rgba(0,0,0,.22
 .scard .sub{color:var(--muted);font-size:12.5px;margin:1px 0 6px}
 .scard .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .badge{display:inline-flex;align-items:center;gap:6px;color:var(--ex);background:var(--ex-a);border:1px solid var(--ex-b);
-font-weight:800;font-size:11.5px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+font-weight:800;font-size:11.5px;padding:4px 10px;border-radius:999px;white-space:nowrap;max-width:100%}
 .badge i{width:6px;height:6px;border-radius:50%;background:var(--ex);box-shadow:0 0 8px var(--ex)}
 .badge.grade{color:var(--muted);background:var(--surface2);border-color:var(--line2)}
 .badge.grade i{background:var(--muted);box-shadow:none}
@@ -217,9 +219,9 @@ font-weight:800;font-size:11.5px;padding:4px 10px;border-radius:999px;white-spac
 .badge.done{color:var(--muted);background:var(--surface2);border-color:var(--line2)}
 .badge.done i{background:var(--muted);box-shadow:none}
 .debtchip{font-size:11.5px;font-weight:800;color:var(--warn);background:rgba(255,176,32,.13);border:1px solid rgba(255,176,32,.45);
-padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;max-width:100%}
 .credchip{font-size:11.5px;font-weight:800;color:var(--good);background:rgba(34,229,132,.12);border:1px solid rgba(34,229,132,.45);
-padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;max-width:100%}
 .pbar{height:8px;border-radius:6px;background:var(--track);overflow:hidden}
 .pbar div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--good));
 box-shadow:0 0 12px rgba(34,229,132,.5);transition:width .5s cubic-bezier(.2,.8,.2,1)}
@@ -232,6 +234,7 @@ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--s
 .item{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
 .item .main{flex:1;min-width:0;cursor:pointer}
+.item .main .row{min-width:0;max-width:100%}
 .item .check{flex:none;display:grid;place-items:center;cursor:pointer}
 .item .check.done{color:var(--good)} .item .check.todo{color:var(--muted)}
 .item .del{color:var(--bad);padding:6px 8px;cursor:pointer;flex:none;border-radius:8px;display:grid;place-items:center}
@@ -340,7 +343,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase';
-const BUILD='21.12-subtopics';
+const BUILD='23.12-chipwrap';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -499,7 +502,6 @@ const OGE_APPL={subs:[
 'Шины',
 'Печки'
 ]};
-// Маппинг для миграции старых названий подтем в новые
 const OGE_SUB_RENAME={
 'Путешествия':'Путешествие (План местности)',
 'Связь':'Тарифы (Связь)'
@@ -679,10 +681,7 @@ grants:Array.isArray(r.grants)?r.grants:[]});
 function migrateLibItem(m){
 let ch=false;
 if(m.sub==null){m.sub='';ch=true}
-// Миграция старых подтем ОГЭ в новые названия
-if(m.topic===OGE_MERGED && m.sub && OGE_SUB_RENAME[m.sub]){
-m.sub=OGE_SUB_RENAME[m.sub];ch=true;
-}
+if(m.topic===OGE_MERGED&&m.sub&&OGE_SUB_RENAME[m.sub]){m.sub=OGE_SUB_RENAME[m.sub];ch=true}
 if(OGE_OLD_RE.test(m.topic||'')){m.topic=OGE_MERGED;ch=true}
 return ch;
 }
@@ -780,10 +779,29 @@ ws.onerror=()=>{try{ws.close()}catch(e){}};
 const libUsed=()=>LIB.filter(m=>m.storage==='cloud').reduce((n,m)=>n+(m.size||0),0);
 const pendList=()=>LIB.filter(m=>m.storage==='pending');
 const mineList=()=>pendList().filter(m=>m.blobKey);
-function grantedCount(s){return LIB.filter(m=>(m.grants||[]).indexOf(s.fio)>=0&&(!s.exam||m.exam===s.exam)).length}
+function grantedCount(s){return LIB.filter(m=>(m.grants||[]).indexOf(s.fio)>=0&&(m.exam||'')===(s.exam||'')).length}
 function matsOfLib(exam,topic,sub){return LIB.filter(m=>m.exam===exam&&m.topic===topic&&(sub==null?true:(m.sub||'')===sub))}
 function tplNames(exam){return (TPL[exam]||[]).map(e=>typeof e==='string'?e:e.n)}
 function tplEntry2(exam,name){return (TPL[exam]||[]).find(e=>typeof e==='object'&&e.n===name)}
+function libTopics(exam){
+const list=tplNames(exam).slice();
+LIB.forEach(m=>{if((m.exam||'')===exam&&m.topic&&list.indexOf(m.topic)<0)list.push(m.topic)});
+const cu=(DB.customTopics&&DB.customTopics[exam])||[];
+cu.forEach(t=>{if(list.indexOf(t)<0)list.push(t)});
+return list;
+}
+function topicOrderSort(topics,exam){
+const order=libTopics(exam);
+return topics.slice().sort((a,b)=>{
+const ia=order.indexOf(a),ib=order.indexOf(b);
+return ((ia<0?999:ia)-(ib<0?999:ib))||String(a).localeCompare(String(b),'ru');
+});
+}
+function orderedSubs(exam,topic,subsPresent){
+const ent=tplEntry2(exam,topic);
+return (ent&&ent.subs?ent.subs.filter(x=>subsPresent.indexOf(x)>=0):[])
+.concat(subsPresent.filter(x=>!(ent&&ent.subs)||ent.subs.indexOf(x)<0));
+}
 const KEYMAP={V:['Всеволод'],Va:['Варвара'],M:['Марк'],NA:['Настя','Артемий'],B:['Богдан'],A:['Алина'],Vo:['Вова'],D:['Даша']};
 const LEDGER=[
 ['2026-06-23','V',1300],['2026-06-24','Va',1500],['2026-06-25','V',1300],['2026-06-26','Va',1500],['2026-06-27','M',2250],
@@ -1005,16 +1023,13 @@ if(old.length===1){
 old[0].name=OGE_MERGED;
 if(!old[0].subs)old[0].subs=OGE_APPL.subs.map(x=>({name:x,done:false,date:''}));
 else{
-// Миграция старых подтем в новые названия
 old[0].subs.forEach(y=>{if(OGE_SUB_RENAME[y.name])y.name=OGE_SUB_RENAME[y.name]});
-// Добавить новые подтемы, если их нет
 OGE_APPL.subs.forEach(n=>{if(!old[0].subs.some(y=>y.name===n))old[0].subs.push({name:n,done:false,date:''})});
 }
 return;
 }
 const subMap=new Map();
 old.forEach(t=>{(t.subs||[]).forEach(y=>{
-// Миграция имён подтем
 const newName=OGE_SUB_RENAME[y.name]||y.name;
 const p=subMap.get(newName)||{name:newName,done:false,date:''};
 p.done=p.done||!!y.done;
@@ -1029,15 +1044,10 @@ s.topics=s.topics.filter(t=>old.indexOf(t)<0);
 s.topics.splice(idx,0,merged);
 }
 function migrateTopicSubs(s){
-// Миграция подтем в уже существующих темах учеников (для темы OGE_MERGED)
 if(!s.topics)return;
 s.topics.forEach(t=>{
-if(t.name===OGE_MERGED && t.subs){
-t.subs.forEach(y=>{
-if(OGE_SUB_RENAME[y.name]){
-y.name=OGE_SUB_RENAME[y.name];
-}
-});
+if(t.name===OGE_MERGED&&t.subs){
+t.subs.forEach(y=>{if(OGE_SUB_RENAME[y.name])y.name=OGE_SUB_RENAME[y.name]});
 }
 });
 }
@@ -1114,11 +1124,12 @@ s.lessons=lessons;
 });
 const FIX={'Богдан':{'2026-11-07':{amount:1000},'2026-11-21':{duration:1.5,amount:2250}}};
 students.forEach(s=>{const f=FIX[s.fio];if(!f)return;(s.lessons||[]).forEach(l=>{const o=f[l.date];if(o)Object.assign(l,o)})});
-return {order:[],students,payments,library:[]};
+return {order:[],students,payments,library:[],customTopics:{}};
 }
 function migrateAll(){
 if(!Array.isArray(DB.payments))DB.payments=[];
 if(!Array.isArray(DB.library))DB.library=[];
+if(!DB.customTopics||typeof DB.customTopics!=='object')DB.customTopics={};
 DB.library.forEach(m=>{
 if(!m.storage)m.storage=m.kind==='link'?'link':(m.path?'cloud':'pending');
 if(m.storage==='local')m.storage='pending';
@@ -1274,7 +1285,7 @@ return '<div class="schrow"><select class="sd">'+DAYS.map(d=>'<option'+(d===sl.d
 function statusChip(l){
 const st=l.status||'held';
 if(st==='held')return '<span class="st held">'+icon('check',12)+'было</span>';
-if(st==='missed')return '<span class="st missed">'+icon('ban',12)+'не было'+(l.reason?': '+esc(l.reason):'')+'</span>';
+if(st==='missed')return '<span class="st missed">'+icon('ban',12)+'<span>не было'+(l.reason?': '+esc(l.reason):'')+'</span></span>';
 return '<span class="st plan">'+icon('clock',12)+'запланировано</span>';
 }
 function balChip(s){
@@ -1288,10 +1299,10 @@ const s=it.s,l=it.l,i=it.i,k=EXKEY[s.exam];
 return '<div class="item ex-'+k+'"><span class="avatar sm">'+esc(initials(s.fio))+'</span>'
 +'<span class="main" data-action="lesson-edit" data-id="'+s.id+'" data-i="'+i+'">'
 +'<span class="row" style="flex-wrap:wrap;gap:6px"><b>'+(l.time||'—')+'</b><span class="grow" style="flex:1"></span><span style="font-weight:800">'+esc(s.fio)+'</span></span>'
-+'<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:3px">'+statusChip(l)+'<span class="muted">'+(l.duration||1)+' ч · '+money(l.amount)+'</span></span>'
++'<span class="row" style="flex-wrap:wrap;gap:6px;margin-top:3px;align-items:flex-start">'+statusChip(l)+'<span class="muted" style="padding-top:2px">'+(l.duration||1)+' ч · '+money(l.amount)+'</span></span>'
 +(l.topic?'<div class="muted">'+esc(l.topic)+'</div>':'')
 +'</span>'
-+'<span class="row" style="gap:4px;flex:none">'
++'<span class="row" style="gap:4px;flex:none;align-self:flex-start">'
 +'<button class="iconbtn okb" data-action="lesson-held" data-id="'+s.id+'" data-i="'+i+'" aria-label="Было">'+icon('check',15)+'</button>'
 +'<button class="iconbtn badb" data-action="lesson-missed" data-id="'+s.id+'" data-i="'+i+'" aria-label="Не было">'+icon('ban',15)+'</button>'
 +'</span></div>';
@@ -1344,10 +1355,14 @@ let h='<div class="top"><h1 class="row">'+icon('book',22)+'Теория</h1><spa
 +'<div class="muted" style="margin-top:6px">Сборка: '+BUILD+'</div>'
 +'<div class="uplog" id="libPageLog">'+esc(diagLog)+'</div></div>'
 +cloudSetupCard()
-+'<div class="chips">'+['ОГЭ','ЕГЭ база','ЕГЭ профиль'].map(e=>'<button class="chip'+(UI.libExam===e?' on':'')+'" data-action="lib-exam" data-e="'+e+'">'+e+'</button>').join('')+'</div>';
++'<div class="chips">'+[['ОГЭ','ОГЭ'],['ЕГЭ база','ЕГЭ база'],['ЕГЭ профиль','ЕГЭ профиль'],['','Нет экзамена']].map(c=>'<button class="chip'+(UI.libExam===c[0]?' on':'')+'" data-action="lib-exam" data-e="'+esc(c[0])+'">'+c[1]+'</button>').join('')+'</div>';
 if(!UI.libTopic){
-h+='<div class="muted" style="margin:2px 2px 6px">Выбери тему — внутри загрузка файлов и ссылок. Темы с подтемами открывают список подтем.</div><div class="card listcard">'
-+tplNames(UI.libExam).map(t=>{
+h+='<div class="muted" style="margin:2px 2px 6px">'
++(UI.libExam===''?'Своя теория для учеников без экзамена: добавь тему ниже и загрузи в неё материалы. Экзаменационные материалы им не показываются.':'Выбери тему — внутри загрузка файлов и ссылок. Темы с подтемами открывают список подтем. Можно добавить свою тему.')
++'</div>'
++'<form id="libTopicForm" class="row" style="margin:8px 0"><input class="field grow" id="libNewTopic" placeholder="Новая тема для «'+esc(UI.libExam||'Нет экзамена')+'»…" style="margin:0"><button class="btn small green" type="button" data-action="lib-topic-add">'+icon('plus',15)+'Тема</button></form>'
++'<div class="card listcard">'
++(libTopics(UI.libExam).length?libTopics(UI.libExam).map(t=>{
 const n=matsOfLib(UI.libExam,t).length;
 const ent=tplEntry2(UI.libExam,t);
 return '<div class="item"><span class="main" data-action="lib-topic" data-t="'+esc(t)+'"><b>'+esc(t)+'</b>'
@@ -1355,7 +1370,7 @@ return '<div class="item"><span class="main" data-action="lib-topic" data-t="'+e
 +(ent&&ent.subs?'<span class="badge sch"><i></i>подтемы</span>':'')
 +(n?'<span class="badge sch"><i></i>'+n+'</span>':'')
 +'<span style="color:var(--muted)">'+icon('right',16)+'</span></div>';
-}).join('')+'</div>';
+}).join(''):'<div class="item muted">Тем пока нет — добавь первую выше.</div>')+'</div>';
 }else{
 const ent=tplEntry2(UI.libExam,UI.libTopic);
 const allMats=matsOfLib(UI.libExam,UI.libTopic);
@@ -1373,38 +1388,36 @@ return '<div class="item"><span class="main" data-action="lib-sub" data-s="'+esc
 +(plain?'<div class="item"><span class="main" data-action="lib-sub" data-s=""><b>Без подтемы</b><div class="muted">материалов: '+plain+'</div></span><span style="color:var(--muted)">'+icon('right',16)+'</span></div>':'')
 +'</div>';
 }else if(subsList.length&&UI.libSub!=null){
-const list=matsOfLib(UI.libExam,UI.libTopic,UI.libSub);
+const list=matsOfLib(UI.libExam,UI.libTopic,UI.libSub).slice().sort((a,b)=>String(a.title).localeCompare(String(b.title),'ru'));
 h+='<div class="top" style="margin-top:8px"><h2 style="margin:0">'+esc(UI.libTopic)+' · '+esc(UI.libSub||'Без подтемы')+'</h2><button class="btn small ghost" data-action="lib-sub-back">'+icon('left',15)+'К подтемам</button></div>'
 +libUpBtns+libListHTML(list);
 }else{
 h+='<div class="top" style="margin-top:8px"><h2 style="margin:0">'+esc(UI.libTopic)+'</h2><button class="btn small ghost" data-action="lib-back">'+icon('left',15)+'К темам</button></div>'
-+libUpBtns+libListHTML(allMats);
++libUpBtns+libListHTML(allMats.slice().sort((a,b)=>String(a.title).localeCompare(String(b.title),'ru')));
 }
 }
 return h;
 }
 function vAccess(){
 const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
-const lib=s.exam?LIB.filter(m=>m.exam===s.exam):LIB.slice();
+const ex=s.exam||'';
+const lib=LIB.filter(m=>(m.exam||'')===ex);
 let h='<div class="top"><h1 class="row">'+icon('shield',22)+'Доступ: '+esc(s.fio)+'</h1><button class="btn small ghost" data-action="nav-lib">'+icon('left',15)+'В теорию</button></div>'
-+'<div class="muted" style="margin:0 2px 8px">Галочка открывает материал ученику на его странице и в его приложении.'
-+(s.exam?' Показаны только материалы его экзамена: <b>'+esc(s.exam)+'</b>.':'')+' Материалы сгруппированы по подтемам.</div>';
-if(!lib.length)h+='<div class="card empty"><div class="big">'+icon('book',44)+'</div><b>'+(s.exam?'Нет материалов экзамена «'+esc(s.exam)+'»':'Библиотека пуста')+'</b><div class="muted" style="margin:6px 0 12px">Загрузи их во вкладке «Теория» — и они появятся здесь.</div></div>';
-['ОГЭ','ЕГЭ база','ЕГЭ профиль'].forEach(ex=>{
-const items=lib.filter(m=>m.exam===ex);
-if(!items.length)return;
-h+='<h2>'+ex+'</h2>';
-const topics=[];items.forEach(m=>{if(topics.indexOf(m.topic)<0)topics.push(m.topic)});
-topics.forEach(tp=>{
-const tItems=items.filter(m=>m.topic===tp);
-const ent=tplEntry2(ex,tp);
++'<div class="muted" style="margin:0 2px 8px">Галочка открывает материал ученику на его странице и в его приложении. '
++(ex?'Показаны только материалы его экзамена: <b>'+esc(ex)+'</b>.':'Ученик без экзамена — доступна только теория «Без экзамена», экзаменационные материалы ему не показываются.')
++' Порядок — как в программе, внутри темы материалы по алфавиту.</div>';
+if(!lib.length)h+='<div class="card empty"><div class="big">'+icon('book',44)+'</div><b>'+(ex?'Нет материалов экзамена «'+esc(ex)+'»':'Нет материалов «Без экзамена»')+'</b><div class="muted" style="margin:6px 0 12px">Загрузи их во вкладке «Теория»'+(ex?'':' → «Нет экзамена»')+' — и они появятся здесь.</div></div>';
+h+='<h2>'+(ex||'Нет экзамена')+'</h2>';
+const topics=[];lib.forEach(m=>{if(topics.indexOf(m.topic)<0)topics.push(m.topic)});
+topicOrderSort(topics,ex).forEach(tp=>{
+const tItems=lib.filter(m=>m.topic===tp);
 const subs=[];tItems.forEach(m=>{const v=m.sub||'';if(subs.indexOf(v)<0)subs.push(v)});
-const ordered=(ent&&ent.subs?ent.subs.filter(x=>subs.indexOf(x)>=0):[]).concat(subs.filter(x=>!(ent&&ent.subs)||ent.subs.indexOf(x)<0));
+const ordered=orderedSubs(ex,tp,subs);
 const multiSub=ordered.length>1;
 h+='<div class="card listcard">'
 +'<div class="item" style="background:var(--surface2)"><span class="main"><b>'+esc(tp)+'</b></span><span class="muted">'+tItems.length+'</span></div>'
 +ordered.map(sb=>{
-const sItems=tItems.filter(m=>(m.sub||'')===sb);
+const sItems=tItems.filter(m=>(m.sub||'')===sb).slice().sort((a,b)=>String(a.title).localeCompare(String(b.title),'ru'));
 return (multiSub?'<div class="item subrow" style="cursor:default"><span class="main"><b style="font-size:13px;color:var(--info)">'+(sb?esc(sb):'Без подтемы')+'</b></span></div>':'')
 +sItems.map(m=>{
 const on=(m.grants||[]).indexOf(s.fio)>=0;
@@ -1414,7 +1427,6 @@ return '<div class="item'+(multiSub?' subrow':'')+'"><span class="check '+(on?'d
 }).join('');
 }).join('')
 +'</div>';
-});
 });
 return h;
 }
@@ -1645,12 +1657,12 @@ function vLessons(){
 const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
 const l=lStats(s);
 const rows=(s.lessons||[]).map((x,i)=>'<div class="item"><span class="main" data-action="lesson-edit" data-id="'+s.id+'" data-i="'+i+'">'
-+'<span class="row" style="flex-wrap:wrap;gap:6px"><b class="num">'+ruDate(x.date)+'</b>'+(x.time?'<span class="muted">'+esc(x.time)+'</span>':'')
++'<span class="row" style="flex-wrap:wrap;gap:6px;align-items:flex-start"><b class="num">'+ruDate(x.date)+'</b>'+(x.time?'<span class="muted">'+esc(x.time)+'</span>':'')
 +statusChip(x)+'<span class="grow"></span><span class="muted">'+money(x.amount)+'</span></span>'
 +(x.topic?'<div>'+esc(x.topic)+'</div>':'')
 +(x.homework?'<div class="muted">ДЗ: '+esc(x.homework)+'</div>':'')
 +'</span>'
-+'<span class="row" style="gap:4px;flex:none">'
++'<span class="row" style="gap:4px;flex:none;align-self:flex-start">'
 +'<button class="iconbtn okb" data-action="lesson-held" data-id="'+s.id+'" data-i="'+i+'">'+icon('check',15)+'</button>'
 +'<button class="iconbtn badb" data-action="lesson-missed" data-id="'+s.id+'" data-i="'+i+'">'+icon('ban',15)+'</button>'
 +'<span class="del" data-action="lesson-del" data-id="'+s.id+'" data-i="'+i+'">'+icon('trash',16)+'</span>'
@@ -1745,7 +1757,7 @@ const s=getS(UI.modal.id);if(!s)return'';
 const base=appBase();
 const link=pageLink(s);
 let h='<div class="top"><h2 style="margin:0" class="row">'+icon('mob',18)+'Страница ученика</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
-+'<div class="muted" style="margin-bottom:8px">'+esc(s.fio)+' · код <b>'+esc(s.code||'—')+'</b>. Ученик видит только прогресс, темы, занятия, домашку и открытые ему материалы своего экзамена. Денег и телефонов там нет.</div>';
++'<div class="muted" style="margin-bottom:8px">'+esc(s.fio)+' · код <b>'+esc(s.code||'—')+'</b>. Ученик видит только прогресс, темы, занятия, домашку и открытые ему материалы '+(s.exam?'своего экзамена':'раздела «Без экзамена»')+'. Денег и телефонов там нет.</div>';
 if(!base){
 h+='<div class="verdict warn">Приложение открыто с диска (file://) — ссылку ученику сгенерировать не из чего. Укажи адрес, по которому приложение лежит в интернете (GitHub Pages).</div>'
 +'<label>Адрес приложения в интернете</label><input class="field" id="appurl" placeholder="https://kostenkoav.github.io/repo/index.html">'
@@ -1764,7 +1776,7 @@ return h;
 function mLibAdd(){
 const kind=UI.modal.kind||'file';
 return '<div class="top"><h2 style="margin:0" class="row">'+icon('cloud',18)+'Материал</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'
-+'<div class="muted" style="margin-bottom:6px">'+esc(UI.modal.exam)+' · '+esc(UI.modal.topic)+(UI.modal.sub?' · '+esc(UI.modal.sub):'')+'</div>'
++'<div class="muted" style="margin-bottom:6px">'+esc(UI.modal.exam||'Нет экзамена')+' · '+esc(UI.modal.topic)+(UI.modal.sub?' · '+esc(UI.modal.sub):'')+'</div>'
 +'<form id="libForm"><div class="err" id="lbErr"></div>'
 +'<label>Название</label><input class="field" name="ltitle" placeholder="Конспект, части 1–2">'
 +(kind==='file'
@@ -1962,7 +1974,7 @@ return;
 }
 const row=rows[0],p=row.payload||{};
 let mats=[];
-try{const all=await catList();mats=all.filter(m=>(m.grants||[]).indexOf(row.name)>=0&&(!p.exam||m.exam===p.exam)).map(m=>{const o=norm(m);migrateLibItem(o);return o})}catch(e){}
+try{const all=await catList();mats=all.filter(m=>(m.grants||[]).indexOf(row.name)>=0&&(m.exam||'')===(p.exam||'')).map(m=>{const o=norm(m);migrateLibItem(o);return o})}catch(e){}
 renderStudent(row,p,mats);
 }catch(e){
 a.innerHTML='<div class="card empty"><div class="big">'+icon('shield',44)+'</div><b>Не удалось загрузить</b>'
@@ -1972,12 +1984,13 @@ a.innerHTML='<div class="card empty"><div class="big">'+icon('shield',44)+'</div
 }
 function renderStudent(row,p,mats){
 const t=p.progress||{d:0,t:0,p:0};
-const k=EXKEY[p.exam||'']||'none';
+const ex=p.exam||'';
+const k=EXKEY[ex]||'none';
 const next=p.next||[],hw=p.homework||[],tops=p.topics||[],sch=p.schedule||[];
 let h='<div class="top"><h1 class="row">'+icon('mob',22)+'Привет, '+esc(row.name)+'!</h1>'
 +'<button class="btn small ghost" data-action="st-refresh">'+icon('sync',15)+'Обновить</button></div>'
 +'<div class="card row ex-'+k+'"><span class="avatar big">'+esc(initials(row.name))+'</span>'
-+'<span class="grow"><span class="row" style="flex-wrap:wrap;gap:6px"><span class="badge"><i></i>'+esc(p.exam||'без экзамена')+'</span><span class="badge grade"><i></i>'+esc(p.grade||'')+' класс</span></span>'
++'<span class="grow"><span class="row" style="flex-wrap:wrap;gap:6px"><span class="badge"><i></i>'+esc(ex||'без экзамена')+'</span><span class="badge grade"><i></i>'+esc(p.grade||'')+' класс</span></span>'
 +(p.message?'<div class="muted" style="margin-top:6px">'+esc(p.message)+'</div>':'')+'</span>'
 +'<span style="position:relative;width:84px;height:84px;flex:none">'+ring(t.p,84)
 +'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px" class="num">'+t.p+'%</span></span></div>'
@@ -1999,10 +2012,27 @@ h+='<h2>Домашние задания</h2><div class="card listcard">'+hw.map(
 if(sch.length){
 h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+sch.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
 }
+h+='<h2>'+(ex?'Теория по моему экзамену':'Моя теория')+'</h2>';
 if(mats.length){
-h+='<h2>Теория по моему экзамену</h2><div class="card listcard">'+mats.map(m=>'<div class="item"><span class="main" data-action="st-open" data-url="'+esc(pubUrl(m))+'"><b>'+esc(m.title)+'</b><div class="muted">'+esc(m.topic)+(m.sub?' · '+esc(m.sub):'')+' · '+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span><button class="iconbtn" data-action="st-open" data-url="'+esc(pubUrl(m))+'">'+icon('right',15)+'</button></div>').join('')+'</div>';
+const tps=[];mats.forEach(m=>{if(tps.indexOf(m.topic)<0)tps.push(m.topic)});
+topicOrderSort(tps,ex).forEach(tp=>{
+const ti=mats.filter(m=>m.topic===tp);
+const subs=[];ti.forEach(m=>{const v=m.sub||'';if(subs.indexOf(v)<0)subs.push(v)});
+const ordered=orderedSubs(ex,tp,subs);
+const multi=ordered.length>1;
+h+='<div class="card listcard">'
++'<div class="item" style="background:var(--surface2)"><span class="main"><b>'+esc(tp)+'</b></span><span class="muted">'+ti.length+'</span></div>'
++ordered.map(sb=>{
+const si=ti.filter(m=>(m.sub||'')===sb).slice().sort((a,b)=>String(a.title).localeCompare(String(b.title),'ru'));
+return (multi?'<div class="item subrow" style="cursor:default"><span class="main"><b style="font-size:13px;color:var(--info)">'+(sb?esc(sb):'Без подтемы')+'</b></span></div>':'')
++si.map(m=>'<div class="item'+(multi?' subrow':'')+'"><span class="main" data-action="st-open" data-url="'+esc(pubUrl(m))+'"><b>'+esc(m.title)+'</b>'
++'<div class="muted">'+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span>'
++'<button class="iconbtn" data-action="st-open" data-url="'+esc(pubUrl(m))+'">'+icon('right',15)+'</button></div>').join('');
+}).join('')
++'</div>';
+});
 }else{
-h+='<h2>Теория по моему экзамену</h2><div class="card listcard"><div class="item muted">Репетитор ещё не открыл материалы по твоему экзамену.</div></div>';
+h+='<div class="card listcard"><div class="item muted">'+(ex?'Репетитор ещё не открыл материалы по твоему экзамену.':'Репетитор ещё не добавил тебе материалы.')+'</div></div>';
 }
 h+='<h2>Мои темы · '+t.d+' из '+t.t+'</h2><div class="card listcard">'+(tops.length?tops.map(x=>{
 let r='<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span><span class="main"><b style="font-weight:'+(x.done?800:600)+'">'+esc(x.n||'—')+'</b>'
@@ -2045,11 +2075,17 @@ toast('Проверяю прокси…');
 fetchT(v.replace(/\/+$/,'')+'/rest/v1/'+TBL+'?select=id&limit=1',{headers:rH()},15000)
 .then(r=>toast(r.ok?'Прокси отвечает ✔ (HTTP '+r.status+')':'Прокси ответил ошибкой: HTTP '+r.status))
 .catch(e=>toast('Прокси недоступен с этой сети: '+netErr(e)+' (workers.dev в РФ заблокирован — нужен свой домен)'));break}
-case 'lib-exam':UI.libExam=ds.e;UI.libTopic=null;UI.libSub=null;renderAll();break;
+case 'lib-exam':UI.libExam=ds.e||'';UI.libTopic=null;UI.libSub=null;renderAll();break;
 case 'lib-topic':UI.libTopic=ds.t;UI.libSub=null;renderAll();break;
 case 'lib-back':UI.libTopic=null;UI.libSub=null;renderAll();break;
 case 'lib-sub':UI.libSub=ds.s||'';renderAll();break;
 case 'lib-sub-back':UI.libSub=null;renderAll();break;
+case 'lib-topic-add':{const inp=$('#libNewTopic');const n=inp?inp.value.trim():'';
+if(!n){toast('Впиши название темы');if(inp)inp.focus();break}
+if(libTopics(UI.libExam).some(t=>t.toLowerCase()===n.toLowerCase())){toast('Такая тема уже есть');break}
+if(!DB.customTopics)DB.customTopics={};
+if(!Array.isArray(DB.customTopics[UI.libExam]))DB.customTopics[UI.libExam]=[];
+DB.customTopics[UI.libExam].push(n);save();renderAll();toast('Тема добавлена — открой её и загрузи материалы');break}
 case 'lib-add-file':UI.modal={type:'libadd',kind:'file',exam:UI.libExam,topic:UI.libTopic,sub:UI.libSub||''};renderOverlays();break;
 case 'lib-add-link':UI.modal={type:'libadd',kind:'link',exam:UI.libExam,topic:UI.libTopic,sub:UI.libSub||''};renderOverlays();break;
 case 'lib-open':{const m=LIB.find(x=>x.id===lid);if(m)openMaterial(m);break}
@@ -2180,7 +2216,7 @@ case 'import-yes':if(pendingImport){snapshot();DB=pendingImport;migrateAll();LIB
 case 'restore':UI.confirm={msg:'Восстановить копию от '+ruDate(String(ds.key).slice(LSB.length))+'?',a:'restore-yes',ds:{key:ds.key}};renderOverlays();break;
 case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();LIB=DB.library.slice();syncOrder();save();renderAll();toast('Копия восстановлена')}catch(e){toast('Копия повреждена')}break;
 case 'wipe':UI.confirm={msg:'Очистить учеников и занятия? Общий каталог и страницы в облаке останутся.',a:'wipe-yes',ds:{}};renderOverlays();break;
-case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:LIB};save();renderAll();toast('Данные очищены',true);break;
+case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:LIB,customTopics:DB.customTopics||{}};save();renderAll();toast('Данные очищены',true);break;
 case 'toast-undo':clearTimeout(toastTimer);undo();break;
 case 'toast-close':clearTimeout(toastTimer);UI.toast=null;renderOverlays();break;
 case 'confirm-yes':{const c=UI.confirm;UI.confirm=null;doAction(c.a,c.ds);break}
@@ -2241,12 +2277,14 @@ else if(f.id==='lessonForm')saveLesson(f);
 else if(f.id==='topicForm'){const s=getS(f.dataset.id);const n=String(new FormData(f).get('name')||'').trim();
 if(!n){toast('Впиши название темы');return}
 if(addTopicByName(s,n)){f.elements.name.value='';renderAll();toast('Тема добавлена');publishPage(s,true)}}
+else if(f.id==='libTopicForm')doAction('lib-topic-add',{});
 else if(f.id==='paymentForm')savePayment(f);
 else if(f.id==='libForm')saveLib(f);
 });
 document.addEventListener('keydown',e=>{
 if(e.key==='Escape'){if(UI.confirm)doAction('confirm-no');else if(UI.modal)doAction('form-cancel');else if(UI.drawer)doAction('drawer-close')}
 if(e.key==='Enter'&&e.target&&e.target.id==='newTopic'){e.preventDefault();doAction('topic-add',{})}
+if(e.key==='Enter'&&e.target&&e.target.id==='libNewTopic'){e.preventDefault();doAction('lib-topic-add',{})}
 });
 document.addEventListener('pointerdown',e=>{
 const h=e.target.closest('[data-drag]');
