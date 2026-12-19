@@ -13,6 +13,7 @@
 <title>Репетитор — ученики, темы, оплаты</title>
 <style>
 :root{
+color-scheme:dark;
 --bg0:#07080f; --bg1:#0c0f1a; --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.07);
 --text:#eef1ff; --muted:#9aa3c0; --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.16);
 --scrim:rgba(4,6,14,.62); --track:rgba(255,255,255,.09);
@@ -23,6 +24,7 @@
 --shadow:0 14px 40px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35);
 }
 html[data-theme=light]{
+color-scheme:light;
 --bg0:#f2f3fa; --bg1:#e9ebf6; --surface:rgba(255,255,255,.82); --surface2:#ffffff;
 --text:#12142a; --muted:#5b6178; --line:#d8dbe8; --line2:#c3c8dc;
 --scrim:rgba(20,22,40,.35); --track:rgba(18,20,42,.08);
@@ -118,6 +120,12 @@ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--s
 background:var(--surface2);color:var(--text);font:15px -apple-system,system-ui,sans-serif}
 .search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
 select,input,textarea{font:15px -apple-system,system-ui,sans-serif;color:var(--text);max-width:100%;min-width:0}
+select{background:var(--surface2);border:1px solid var(--line2);border-radius:10px;color:var(--text)}
+select option{background:var(--bg1);color:var(--text)}
+.psel{padding:8px 30px 8px 12px;font-size:12.5px;font-weight:800;-webkit-appearance:none;appearance:none;cursor:pointer;max-width:160px;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b93b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+background-repeat:no-repeat;background-position:right 9px center}
+.psel:focus{outline:2px solid var(--accent-b);border-color:var(--accent)}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;text-align:left}
 .toolbar select{padding:11px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:2px 0}
@@ -346,7 +354,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase';
-const BUILD='26.12-clean';
+const BUILD='28.12-plan-breakdown';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -615,6 +623,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=()=>iso(new Date());
 const off=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const ruDate=s=>{if(!s)return'';const p=String(s).split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:s};
+const wdOf=s=>DAYS[(new Date(s).getDay()+6)%7];
 const money=x=>String(Math.round(Number(x)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 const mb=x=>(Math.round((x/1048576)*10)/10)+' МБ';
 const parseNum=t=>{const n=parseFloat(String(t||'').trim().replace(',','.').replace(/\s/g,''));return isNaN(n)?0:n};
@@ -1588,10 +1597,10 @@ let h='<div class="top"><h1 class="row">'+icon('chart',22)+'Деньги</h1><bu
 +'<div class="stat t click" data-action="money-src" data-kind="stat" data-key="hours"><div class="hd">'+icon('clock',14)+'проведено часов</div><div class="num">'+D.totHours+' ч</div></div>'
 +'<div class="stat g click" data-action="money-src" data-kind="stat" data-key="plan"><div class="hd">'+icon('cal',14)+'план на 30 дней</div><div class="num">'+money(D.plan30)+'</div></div></div>'
 +'<div class="card"><div class="top" style="margin-bottom:2px"><b>Получено по месяцам</b>'
-+'<select data-action="money-months" aria-label="Период месяцев">'+[[6,'6 мес'],[12,'12 мес'],['all','Всё время']].map(o=>'<option value="'+o[0]+'"'+(String(moneyMonths)===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'
++'<select class="psel" data-action="money-months" aria-label="Период месяцев">'+[[6,'6 мес'],[12,'12 мес'],['all','Всё время']].map(o=>'<option value="'+o[0]+'"'+(String(moneyMonths)===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'
 +'<div class="bars">'+bars+'</div></div>'
 +'<div class="card"><div class="top" style="margin-bottom:2px"><b>Загрузка по дням недели (часы)</b>'
-+'<select data-action="money-wd" aria-label="Период нагрузки">'+[['week','Неделя'],['month','Месяц'],['all','Всё время']].map(o=>'<option value="'+o[0]+'"'+(moneyWd===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'
++'<select class="psel" data-action="money-wd" aria-label="Период нагрузки">'+[['week','Неделя'],['month','Месяц'],['all','Всё время']].map(o=>'<option value="'+o[0]+'"'+(moneyWd===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'
 +'<div class="bars">'+wbars+'</div></div>'
 +'<div class="card listcard">'+list.map(s=>{const l=lStats(s);
 return '<div class="item"><span class="main" data-action="open" data-id="'+s.id+'"><b>'+esc(s.fio)+'</b><div class="muted">внесено '+money(paidIn(s))+' · проведено на '+money(l.cost)+'</div></span>'
@@ -1613,20 +1622,44 @@ const rows=D.pays.filter(p=>String(p.date).slice(0,7)===md.m).sort((a,b)=>a.date
 const sum=rows.reduce((n,p)=>n+p.amount,0);
 title='Оплаты за '+MN[+md.m.slice(5)-1]+' '+md.m.slice(0,4);
 body='<div class="verdict ok" style="margin:6px 0">'+money(sum)+' · '+rows.length+' записей</div>'
-+'<div class="card listcard" style="margin:0">'+(rows.length?rows.map(p=>'<div class="item"><span class="main" data-action="payment-edit" data-pid="'+p.id+'"><b class="num">'+ruDate(p.date)+'</b> <span class="ok">'+money(p.amount)+'</span><div class="muted">'+esc(namesOf(p))+(p.note?' · '+esc(p.note):'')+'</div></span></div>').join(''):'<div class="item muted">Записей нет.</div>')+'</div>';
++'<div class="card listcard" style="margin:0">'+(rows.length?rows.map(p=>'<div class="item"><span class="main" data-action="payment-edit" data-pid="'+p.id+'"><span class="row" style="flex-wrap:wrap;gap:6px"><b class="num">'+ruDate(p.date)+'</b><span class="badge sch"><i></i>'+wdOf(p.date)+'</span><span class="grow"></span><span class="ok">'+money(p.amount)+'</span></span><div class="muted">'+esc(namesOf(p))+(p.note?' · '+esc(p.note):'')+'</div></span></div>').join(''):'<div class="item muted">Записей нет.</div>')+'</div>';
 }else if(md.kind==='wd'){
 const di=+md.di;
 const rows=D.heldLessons.filter(x=>(new Date(x.l.date).getDay()+6)%7===di).sort((a,b)=>a.l.date.localeCompare(b.l.date));
 const hrs=rows.reduce((n,x)=>n+(Number(x.l.duration)||1),0);
 title=DAYS[di]+' · занятия «было»';
 body='<div class="verdict ok" style="margin:6px 0">'+hrs+' ч · '+rows.length+' занятий</div>'
-+'<div class="card listcard" style="margin:0">'+(rows.length?rows.map(x=>'<div class="item"><span class="main" data-action="lesson-edit" data-id="'+x.s.id+'" data-i="'+x.s.lessons.indexOf(x.l)+'"><b class="num">'+ruDate(x.l.date)+'</b> '+(x.l.time||'')+' · '+esc(x.s.fio)+'<div class="muted">'+(Number(x.l.duration)||1)+' ч · '+money(x.l.amount)+(x.l.topic?' · '+esc(x.l.topic):'')+'</div></span></div>').join(''):'<div class="item muted">Занятий нет.</div>')+'</div>';
++'<div class="card listcard" style="margin:0">'+(rows.length?rows.map(x=>'<div class="item"><span class="main" data-action="lesson-edit" data-id="'+x.s.id+'" data-i="'+x.s.lessons.indexOf(x.l)+'"><span class="row" style="flex-wrap:wrap;gap:6px"><b class="num">'+ruDate(x.l.date)+'</b><span class="badge sch"><i></i>'+wdOf(x.l.date)+'</span>'+(x.l.time?'<span class="muted">'+esc(x.l.time)+'</span>':'')+'<span class="grow"></span><b>'+esc(x.s.fio)+'</b></span><div class="muted">'+(Number(x.l.duration)||1)+' ч · '+money(x.l.amount)+(x.l.topic?' · '+esc(x.l.topic):'')+'</div></span></div>').join(''):'<div class="item muted">Занятий нет.</div>')+'</div>';
 }else{
 const k=md.key;
 if(k==='in'){title='Получено всего';body='<div class="verdict ok" style="margin:6px 0">'+money(D.totIn)+'</div><div class="muted">Сумма всех '+D.pays.length+' записей журнала платежей.</div>';}
 else if(k==='avg'){title='Средний чек';body='<div class="verdict ok" style="margin:6px 0">'+money(D.avg)+'</div><div class="muted">'+money(D.totCost)+' ÷ '+D.totHeld+' занятий «было».</div>';}
 else if(k==='hours'){title='Проведено часов';body='<div class="verdict ok" style="margin:6px 0">'+D.totHours+' ч</div><div class="muted">Сумма длительностей '+D.totHeld+' занятий «было».</div>';}
-else{title='План на 30 дней';body='<div class="verdict ok" style="margin:6px 0">'+money(D.plan30)+'</div><div class="muted">Занятия «запланировано» с сегодня по '+ruDate(off(30))+'.</div>';}
+else{
+const end=off(30);
+const byS=[];
+D.all.slice().sort((a,b)=>String(a.fio).localeCompare(String(b.fio),'ru')).forEach(s=>{
+const ls=(s.lessons||[]).map((l,i)=>({l,i}))
+.filter(x=>x.l.status==='plan'&&x.l.date>=today()&&x.l.date<=end)
+.sort((a,b)=>(a.l.date+'|'+(a.l.time||'')).localeCompare(b.l.date+'|'+(b.l.time||'')));
+if(ls.length)byS.push({s,ls});
+});
+const n=byS.reduce((a,x)=>a+x.ls.length,0);
+title='План на 30 дней';
+body='<div class="verdict ok" style="margin:6px 0">'+money(D.plan30)+' · '+n+' занятий · '+ruDate(today())+' — '+ruDate(end)+'</div>'
++(byS.length?byS.map(x=>{
+const sum=x.ls.reduce((a,y)=>a+(Number(y.l.amount)||0),0);
+const hrs=x.ls.reduce((a,y)=>a+(Number(y.l.duration)||1),0);
+return '<div class="card listcard" style="margin:8px 0">'
++'<div class="item" style="background:var(--surface2)"><span class="avatar sm">'+esc(initials(x.s.fio))+'</span><span class="main" style="cursor:default"><b>'+esc(x.s.fio)+'</b><div class="muted">'+x.ls.length+' занятий · '+hrs+' ч</div></span><b class="ok num">'+money(sum)+'</b></div>'
++x.ls.map(y=>'<div class="item"><span class="main" data-action="lesson-edit" data-id="'+x.s.id+'" data-i="'+y.i+'">'
++'<span class="row" style="flex-wrap:wrap;gap:6px"><b class="num">'+ruDate(y.l.date)+'</b><span class="badge sch"><i></i>'+wdOf(y.l.date)+'</span>'+(y.l.time?'<span class="muted">'+esc(y.l.time)+'</span>':'')+'<span class="grow"></span><span class="muted">'+(Number(y.l.duration)||1)+' ч</span><b class="num">'+money(y.l.amount)+'</b></span>'
++(y.l.topic?'<div class="muted">'+esc(y.l.topic)+'</div>':'')
++'</span></div>').join('')
++'</div>';
+}).join(''):'<div class="card listcard" style="margin:8px 0"><div class="item muted">Запланированных занятий на этот период нет.</div></div>')
++'<div class="muted" style="margin-top:6px">Сумма стоимости занятий «запланировано» по каждому ученику за период. Нажми строку — откроется занятие.</div>';
+}
 }
 return '<div class="top"><h2 style="margin:0" class="row">'+icon('chart',18)+esc(title)+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'+body;
 }
@@ -1803,7 +1836,7 @@ function vLessons(){
 const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
 const l=lStats(s);
 const rows=(s.lessons||[]).map((x,i)=>'<div class="item"><span class="main" data-action="lesson-edit" data-id="'+s.id+'" data-i="'+i+'">'
-+'<span class="row" style="flex-wrap:wrap;gap:6px;align-items:flex-start"><b class="num">'+ruDate(x.date)+'</b>'+(x.time?'<span class="muted">'+esc(x.time)+'</span>':'')
++'<span class="row" style="flex-wrap:wrap;gap:6px;align-items:flex-start"><b class="num">'+ruDate(x.date)+'</b><span class="badge sch"><i></i>'+wdOf(x.date)+'</span>'+(x.time?'<span class="muted">'+esc(x.time)+'</span>':'')
 +statusChip(x)+'<span class="grow"></span><span class="muted">'+money(x.amount)+'</span></span>'
 +(x.topic?'<div>'+esc(x.topic)+'</div>':'')
 +(x.homework?'<div class="muted">ДЗ: '+esc(x.homework)+'</div>':'')
@@ -1823,7 +1856,6 @@ const ks=Object.keys(localStorage).filter(k=>k.indexOf(LSB)===0).sort().reverse(
 const rows=ks.map(k=>{let n=0;try{n=JSON.parse(localStorage.getItem(k)).data.students.length}catch(e){}
 return '<div class="item"><span class="main"><b class="num">'+ruDate(k.slice(LSB.length))+'</b> <span class="muted">учеников: '+n+'</span></span><button class="btn small ghost" data-action="restore" data-key="'+esc(k)+'">'+icon('undo',14)+'Восстановить</button></div>'}).join('');
 const pages=DB.students.filter(s=>s.code).length;
-const base=appBase();
 return '<div class="top"><h1 class="row">'+icon('shield',22)+'Данные и копии</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
 +'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('cloud',16)+'<b>Подключение к облаку</b>'
 +(API_BASE?'<span class="st cloud" style="margin-left:auto">прокси</span>':'<span class="st wait" style="margin-left:auto">напрямую</span>')+'</div>'
@@ -2142,10 +2174,10 @@ let h='<div class="top"><h1 class="row">'+icon('mob',22)+'Привет, '+esc(ro
 +'<div class="card"><div class="row">'+icon('trend',16)+'<b>Прогресс по программе</b></div>'
 +'<div class="pbar" style="margin-top:8px"><div style="width:'+t.p+'%"></div></div></div>';
 if(next.length){
-h+='<h2>Ближайшие занятия</h2><div class="card listcard">'+next.map(n=>'<div class="item"><span class="main"><b>'+ruDate(n.date)+'</b>'+(n.time?' <span class="muted">'+esc(n.time)+'</span>':'')+(n.topic?'<div class="muted">'+esc(n.topic)+'</div>':'')+'</span><span class="st plan">'+icon('clock',12)+'план</span></div>').join('')+'</div>';
+h+='<h2>Ближайшие занятия</h2><div class="card listcard">'+next.map(n=>'<div class="item"><span class="main"><span class="row" style="flex-wrap:wrap;gap:6px"><b>'+ruDate(n.date)+'</b><span class="badge sch"><i></i>'+wdOf(n.date)+'</span>'+(n.time?'<span class="muted">'+esc(n.time)+'</span>':'')+'</span>'+(n.topic?'<div class="muted">'+esc(n.topic)+'</div>':'')+'</span><span class="st plan">'+icon('clock',12)+'план</span></div>').join('')+'</div>';
 }
 if(hw.length){
-h+='<h2>Домашние задания</h2><div class="card listcard">'+hw.map(x=>'<div class="item"><span class="main"><div class="muted">'+ruDate(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.hw)+'</b></span></div>').join('')+'</div>';
+h+='<h2>Домашние задания</h2><div class="card listcard">'+hw.map(x=>'<div class="item"><span class="main"><div class="muted">'+ruDate(x.date)+' · '+wdOf(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.hw)+'</b></span></div>').join('')+'</div>';
 }
 if(sch.length){
 h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+sch.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
