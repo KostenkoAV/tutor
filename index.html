@@ -354,7 +354,7 @@ if(f)f.style.display='grid';
 <script>
 'use strict';
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase';
-const BUILD='28.12-plan-breakdown';
+const BUILD='29.12-plan-active';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -977,6 +977,7 @@ return{total,left};
 }
 function weeksBetween(a,b){if(!a||!b)return 0;const d=(new Date(b)-new Date(a))/86400000;return Math.max(0,d/7)}
 function sortLessons(s){(s.lessons||[]).sort((a,b)=>{const ka=a.date+'|'+(a.time||''),kb=b.date+'|'+(b.time||'');return ka<kb?-1:ka>kb?1:0})}
+function stripFuturePlans(s){s.lessons=(s.lessons||[]).filter(l=>!(l.planned&&l.status==='plan'&&l.date>=today()))}
 function ensurePlan(s){
 if(s.status!=='active'||!(s.schedule||[]).length)return;
 const start=(s.startDate&&s.startDate>today())?s.startDate:today();
@@ -1140,7 +1141,7 @@ fio:s.fio,grade:s.grade,exam:s.exam||'',target:targetDate(s),targetLabel:targetL
 progress:t,
 topics:(s.topics||[]).map(x=>({n:x.name||x.n||'',done:!!x.done,subs:(x.subs||[]).map(y=>({n:y.name||y.n||'',done:!!y.done}))})),
 schedule:(s.schedule||[]).map(sl=>({d:sl.day,f:sl.from,t:sl.to})),
-next:(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()).slice(0,6).map(l=>({date:l.date,time:l.time||'',topic:l.topic||''})),
+next:(s.status||'active')==='active'?(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()).slice(0,6).map(l=>({date:l.date,time:l.time||'',topic:l.topic||''})):[],
 homework:(s.lessons||[]).filter(l=>(l.status||'held')==='held'&&l.homework).slice(-6).reverse().map(l=>({date:l.date,hw:l.homework,topic:l.topic||''}))
 };
 }
@@ -1240,6 +1241,7 @@ if(!l.id)l.id=uid();
 mergeOgeTopics(s);
 migrateTopicSubs(s);
 ensurePlan(s);
+if(s.status!=='active')stripFuturePlans(s);
 });
 }
 let S=(()=>{try{const v=JSON.parse(localStorage.getItem(LSU));if(v&&v.theme)return Object.assign({theme:'dark',accent:'#6d5efc',density:'normal',radius:16,glow:55,font:16,motion:true},v)}catch(e){}return{theme:'dark',accent:'#6d5efc',density:'normal',radius:16,glow:55,font:16,motion:true}})();
@@ -1561,14 +1563,14 @@ else if(moneyWd==='month')from=today().slice(0,7)+'-01';
 const heldLessons=[];
 all.forEach(s=>(s.lessons||[]).forEach(l=>{if((l.status||'held')==='held'&&(!from||l.date>=from))heldLessons.push({s,l})}));
 const wd=DAYS.map((d,di)=>heldLessons.filter(x=>(new Date(x.l.date).getDay()+6)%7===di).reduce((a,x)=>a+(Number(x.l.duration)||1),0));
-const plan30=all.reduce((n,s)=>n+(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()&&l.date<=off(30)).reduce((a,l)=>a+(Number(l.amount)||0),0),0);
+const plan30=all.reduce((n,s)=>n+((s.status||'active')==='active'?(s.lessons||[]).filter(l=>l.status==='plan'&&l.date>=today()&&l.date<=off(30)).reduce((a,l)=>a+(Number(l.amount)||0),0):0),0);
 return{pays,all,ms,perMonth,totIn,totCost,totHours,totHeld,avg,wd,heldLessons,plan30,from};
 }
 function moneySig(){
 const d=moneyData();
 return JSON.stringify([moneyWd,moneyMonths,d.perMonth,d.wd,d.totIn,d.totHours,d.totHeld,d.plan30,
 (DB.payments||[]).map(p=>[p.id,p.date,p.amount,(p.students||[]).join('|')]),
-DB.students.map(s=>[s.id,(s.lessons||[]).map(l=>[l.id,l.date,l.status,l.duration,l.amount])])]);
+DB.students.map(s=>[s.id,s.status,(s.lessons||[]).map(l=>[l.id,l.date,l.status,l.duration,l.amount])])]);
 }
 function paintMoneyLive(){
 const el=$('#moneyLive');if(!el)return;
@@ -1590,7 +1592,7 @@ let h='<div class="top"><h1 class="row">'+icon('chart',22)+'Деньги</h1><bu
 +'<div class="card"><div class="row" id="moneyLive" style="gap:8px;font-size:12.5px;color:var(--muted)"></div>'
 +(jErr==='table'?'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn small warn" style="margin:0" target="_blank" rel="noopener" data-action="lib-open-sql" href="'+SQL_URL+'">'+icon('key',15)+'Создать таблицу журнала</a></div>':'')
 +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small ghost" style="margin:0" data-action="money-refresh">'+icon('sync',15)+'Пересчитать</button>'
-+'<span class="muted">Баланс = оплаты − занятия «было».</span></div></div>'
++'<span class="muted">Баланс = оплаты − занятия «было». План — только ученики «В работе».</span></div></div>'
 +'<div class="stats">'
 +'<div class="stat m click" data-action="money-src" data-kind="stat" data-key="in"><div class="hd">'+icon('wallet',14)+'получено всего</div><div class="num">'+money(D.totIn)+'</div></div>'
 +'<div class="stat i click" data-action="money-src" data-kind="stat" data-key="avg"><div class="hd">'+icon('check',14)+'средний чек</div><div class="num">'+money(D.avg)+'</div></div>'
@@ -1638,7 +1640,7 @@ else if(k==='hours'){title='Проведено часов';body='<div class="ver
 else{
 const end=off(30);
 const byS=[];
-D.all.slice().sort((a,b)=>String(a.fio).localeCompare(String(b.fio),'ru')).forEach(s=>{
+D.all.filter(s=>(s.status||'active')==='active').sort((a,b)=>String(a.fio).localeCompare(String(b.fio),'ru')).forEach(s=>{
 const ls=(s.lessons||[]).map((l,i)=>({l,i}))
 .filter(x=>x.l.status==='plan'&&x.l.date>=today()&&x.l.date<=end)
 .sort((a,b)=>(a.l.date+'|'+(a.l.time||'')).localeCompare(b.l.date+'|'+(b.l.time||'')));
@@ -1658,7 +1660,7 @@ return '<div class="card listcard" style="margin:8px 0">'
 +'</span></div>').join('')
 +'</div>';
 }).join(''):'<div class="card listcard" style="margin:8px 0"><div class="item muted">Запланированных занятий на этот период нет.</div></div>')
-+'<div class="muted" style="margin-top:6px">Сумма стоимости занятий «запланировано» по каждому ученику за период. Нажми строку — откроется занятие.</div>';
++'<div class="muted" style="margin-top:6px">Только ученики «В работе». Завершённые и на паузе в план не входят.</div>';
 }
 }
 return '<div class="top"><h2 style="margin:0" class="row">'+icon('chart',18)+esc(title)+'</h2><button class="iconbtn" data-action="form-cancel">'+icon('x',16)+'</button></div>'+body;
@@ -2332,8 +2334,8 @@ if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({f
 if(navigator.share)return navigator.share({text:reportText(s)});
 }).catch(()=>{});break}
 case 'drawer-edit':UI.modal={type:'student',id};UI.drawer=null;renderOverlays();break;
-case 'st-pause':{const s=getS(id);if(s){s.status='pause';save();renderAll()}break}
-case 'st-done':{const s=getS(id);if(s){s.status='done';save();renderAll()}break}
+case 'st-pause':{const s=getS(id);if(s){s.status='pause';stripFuturePlans(s);save();renderAll();publishPage(s,true)}break}
+case 'st-done':{const s=getS(id);if(s){s.status='done';stripFuturePlans(s);save();renderAll();publishPage(s,true)}break}
 case 'st-active':{const s=getS(id);if(s){s.status='active';ensurePlan(s);save();renderAll();publishPage(s,true)}break}
 case 'drawer-delete':{const s=getS(id);UI.confirm={msg:'Удалить ученика «'+(s?s.fio:'')+'»?',a:'student-delete',ds:{id}};renderOverlays();break}
 case 'student-delete':{snapshot();
@@ -2516,11 +2518,13 @@ const id=f.dataset.id;
 if(id){const s=getS(id);if(s){const oldRate=s.rate,oldName=s.fio;Object.assign(s,vals);
 if(oldName!==s.fio){LIB.forEach(m=>{const k=(m.grants||[]).indexOf(oldName);if(k>=0){m.grants[k]=s.fio;queueOp(m)}})}
 if(oldRate!==s.rate)s.lessons.forEach(l=>{if(l.status==='plan')l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100});
-ensurePlan(s);save();UI.modal=null;renderAll();syncCatalog(true);publishPage(s,true)}}
+ensurePlan(s);if(s.status!=='active')stripFuturePlans(s);
+save();UI.modal=null;renderAll();syncCatalog(true);publishPage(s,true)}}
 else{
 const s=Object.assign({id:uid(),created:today(),demo:false,code:'',topics:[],lessons:[],grants:[]},vals);
 if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(e=>tplEntry(e,defLessons(s)));
-DB.students.push(s);DB.order.push(s.id);ensurePlan(s);save();UI.modal=null;UI.drawer=s.id;renderAll();
+DB.students.push(s);DB.order.push(s.id);ensurePlan(s);if(s.status!=='active')stripFuturePlans(s);
+save();UI.modal=null;UI.drawer=s.id;renderAll();
 }
 }
 function saveLesson(f){
