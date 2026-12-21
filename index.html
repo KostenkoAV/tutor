@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -31,9 +31,9 @@ color-scheme:light;
 --shadow:0 12px 32px rgba(30,34,70,.12),0 2px 6px rgba(30,34,70,.08);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;color:var(--text);font:var(--fs)/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;
-background:var(--bg0);min-height:100vh;overflow-x:hidden}
+background:var(--bg0);min-height:100vh;overflow-x:hidden;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body::before{content:'';position:fixed;inset:-20%;z-index:-2;pointer-events:none;filter:blur(60px);opacity:.9;
 background:radial-gradient(38% 30% at 18% 12%,var(--accent-a),transparent 70%),
 radial-gradient(30% 26% at 84% 8%,rgba(255,77,141,.16),transparent 70%),
@@ -353,8 +353,19 @@ if(f)f.style.display='grid';
 </script>
 <script>
 'use strict';
+(function lockZoom(){
+var stop=function(e){if(e.cancelable)e.preventDefault()};
+['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,stop,{passive:false})});
+document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',function(e){if(e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('wheel',function(e){if((e.ctrlKey||e.metaKey)&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('keydown',function(e){
+if((e.ctrlKey||e.metaKey)&&['+','-','=','0','Digit0','Minus','Equal','NumpadAdd','NumpadSubtract'].indexOf(e.key)>=0)e.preventDefault();
+});
+})();
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase',LSOPS='tutor.ops.v1';
-const BUILD='30.12-delete-fix';
+const BUILD='31.12-zoom-lock';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
