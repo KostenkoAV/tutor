@@ -365,7 +365,7 @@ if((e.ctrlKey||e.metaKey)&&['+','-','=','0','Digit0','Minus','Equal','NumpadAdd'
 });
 })();
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase',LSOPS='tutor.ops.v1';
-const BUILD='31.12-zoom-lock';
+const BUILD='32.12-analysis-report';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -1066,15 +1066,16 @@ const b=balance(s),l=lStats(s);
 return 'Здравствуйте! По занятиям '+s.fio+': проведено '+l.held+' занятий ('+l.hours+' ч) на '+money(l.cost)+', внесено '+money(paidIn(s))+', остаток к оплате '+money(-b)+'. Спасибо!';
 }
 function reportText(s){
-const l=lStats(s),t=tStats(s),b=balance(s);
+const l=lStats(s),t=tStats(s);
+const att=l.held+l.missed?Math.round(100*l.held/(l.held+l.missed)):100;
 const month=new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
 return 'Отчёт по занятиям, '+month+'\n'+s.fio+', '+s.grade+' класс'+(s.exam?' ('+s.exam+')':'')+'\n'
 +'Проведено: '+l.held+' занятий ('+l.hours+' ч)\nТемы: '+t.d+' из '+t.t+' ('+t.p+'% программы)\n'
-+'Внесено оплат: '+money(paidIn(s))+'\n'+(b<0?'Долг: '+money(-b):'Переплата: '+money(b));
++'Посещаемость: '+att+'%\nЗанятий в неделю: '+lessonsPerWeek(s)+' ч';
 }
 function roundRectPath(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 function reportURL(s){
-const W=1000,H=1250,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+const W=1000,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
 const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b0e1a');g.addColorStop(1,'#221040');x.fillStyle=g;x.fillRect(0,0,W,H);
 const rg=x.createRadialGradient(W*0.82,H*0.08,0,W*0.82,H*0.08,W*0.75);rg.addColorStop(0,'rgba(109,94,252,.4)');rg.addColorStop(1,'rgba(109,94,252,0)');x.fillStyle=rg;x.fillRect(0,0,W,H);
 x.fillStyle='rgba(255,255,255,.06)';roundRectPath(x,50,50,W-100,H-100,36);x.fill();
@@ -1083,8 +1084,9 @@ x.fillStyle='#fff';x.font='800 52px -apple-system,Segoe UI,sans-serif';x.fillTex
 x.font='700 40px -apple-system,Segoe UI,sans-serif';x.fillStyle='#cfd2f2';x.fillText(s.fio,92,216);
 x.font='600 28px -apple-system,Segoe UI,sans-serif';x.fillStyle='#9aa3c0';
 x.fillText(new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+' · '+s.grade+' класс'+(s.exam?' · '+s.exam:''),92,262);
-const l=lStats(s),t=tStats(s),b=balance(s);
-const rows=[['Проведено занятий',l.held+' ('+l.hours+' ч)'],['Тем пройдено',t.d+' из '+t.t+' ('+t.p+'%)'],['Внесено оплат',money(paidIn(s))],[b<0?'Долг':'Переплата',money(Math.abs(b))],['Занятий в неделю',lessonsPerWeek(s)+' ч']];
+const l=lStats(s),t=tStats(s);
+const att=l.held+l.missed?Math.round(100*l.held/(l.held+l.missed)):100;
+const rows=[['Проведено занятий',l.held+' ('+l.hours+' ч)'],['Тем пройдено',t.d+' из '+t.t+' ('+t.p+'%)'],['Занятий в неделю',lessonsPerWeek(s)+' ч'],['Посещаемость',att+'%']];
 let y=360;
 rows.forEach(rw=>{
 x.font='600 30px -apple-system,Segoe UI,sans-serif';x.fillStyle='#9aa3c0';x.fillText(rw[0],92,y);
@@ -1797,24 +1799,83 @@ return '<svg class="ring" width="'+size+'" height="'+size+'" viewBox="0 0 '+size
 }
 function vAnalysis(){
 const s=getS(UI.sid);if(!s){UI.view='home';return vHome()}
-const a=analysis(s);
+const a=analysis(s),t=tStats(s),l=lStats(s);
 const slots=(s.schedule||[]).map(sl=>'<span class="badge sch"><i></i>'+esc(sl.day)+' '+esc(sl.from)+'–'+esc(sl.to)+'</span>').join(' ')||'<span class="muted">расписание не задано</span>';
 const capPct=a.needed.total?Math.min(100,Math.round(100*a.capTotal/a.needed.total)):0;
 const condPct=a.needed.total?Math.min(100,Math.round(100*a.conducted/a.needed.total)):0;
-return '<div class="top"><h1 class="row">'+icon('chart',22)+'Успеваемость</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
+const leftPct=a.needed.total?Math.min(100,Math.round(100*a.needed.left/a.needed.total)):0;
+const weeksLeft=weeksBetween(today(),a.target);
+const reqW=weeksLeft>0?a.needed.left/weeksLeft:a.needed.left;
+const finW=a.lpw>0?a.needed.left/a.lpw:Infinity;
+const finDate=isFinite(finW)?off(Math.ceil(finW*7)):'';
+const finOk=isFinite(finW)&&finDate<=a.target;
+const att=l.held+l.missed?Math.round(100*l.held/(l.held+l.missed)):100;
+const reasons={};(s.lessons||[]).forEach(x=>{if((x.status||'held')==='missed'){const r=x.reason||'Без причины';reasons[r]=(reasons[r]||0)+1}});
+const rlist=Object.keys(reasons).sort((x,y)=>reasons[y]-reasons[x]);
+const wk=[];for(let i=7;i>=0;i--){const from=off(-7*(i+1)+1),to=off(-7*i);let hh=0,nn=0;(s.lessons||[]).forEach(x=>{if((x.status||'held')==='held'&&x.date>=from&&x.date<=to){hh+=Number(x.duration)||1;nn++}});wk.push({h:hh,n:nn,label:i===0?'тек.':'−'+i+'н'})}
+const maxWk=Math.max.apply(null,wk.map(x=>x.h).concat([1]));
+const mNow=today().slice(0,7),mPrev=iso(new Date(new Date().getFullYear(),new Date().getMonth()-1,1)).slice(0,7);
+const hNow=(s.lessons||[]).filter(x=>(x.status||'held')==='held'&&String(x.date).slice(0,7)===mNow).reduce((n,x)=>n+(Number(x.duration)||1),0);
+const hPrev=(s.lessons||[]).filter(x=>(x.status||'held')==='held'&&String(x.date).slice(0,7)===mPrev).reduce((n,x)=>n+(Number(x.duration)||1),0);
+const hw=(s.lessons||[]).filter(x=>(x.status||'held')==='held'&&x.homework).slice(-3).reverse();
+const topics=(s.topics||[]).map((x,i)=>{const hs=x.subs&&x.subs.length;const dn=hs?x.subs.filter(y=>y.done).length:(x.done?1:0);const tt=hs?x.subs.length:1;return{x,i,hs,dn,tt,left:x.done?0:topicLessons(x,s),p:tt?Math.round(100*dn/tt):0}});
+const nextT=topics.filter(z=>!z.x.done).slice(0,3);
+const nextIds=new Set(nextT.map(z=>z.i));
+let h='<div class="top"><h1 class="row">'+icon('chart',22)+'Успеваемость</h1><button class="btn small ghost" data-action="nav-home">'+icon('left',15)+'Назад</button></div>'
 +'<h2 style="margin:2px 0 4px">'+esc(s.fio)+'</h2>'
-+'<div class="card"><div class="inforow">'+icon('cal',16)+'<span>Начало: <b>'+(ruDate(s.startDate)||'не задано')+'</b></span></div>'
++'<div class="card row" style="align-items:flex-start"><span style="position:relative;width:96px;height:96px;flex:none">'+ring(t.p,96)
++'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:21px" class="num">'+t.p+'%</span></span>'
++'<span class="grow"><div class="inforow">'+icon('cal',16)+'<span>Начало: <b>'+(ruDate(s.startDate)||'не задано')+'</b></span></div>'
 +'<div class="inforow">'+icon('target',16)+'<span>'+targetLabel(s)+': <b>'+ruDate(a.target)+'</b>'+(a.daysLeft!=null?' · '+a.daysLeft+' дн.':'')+'</span></div>'
-+'<div class="inforow">'+icon('clock',16)+'<span>Занятий в неделю: <b>'+a.lpw+'</b></span></div>'
-+'<div style="margin-top:8px">'+slots+'</div></div>'
++'<div class="inforow">'+icon('clock',16)+'<span>Занятий в неделю: <b>'+a.lpw+'</b> · осталось '+Math.round(a.needed.left)+' зан.</span></div>'
++'<div style="margin-top:8px">'+slots+'</div></span></div>'
++'<div class="stats">'
++'<div class="stat t"><div class="hd">'+icon('check',14)+'проведено</div><div class="num">'+l.held+'</div><div class="muted">'+l.hours+' ч занятий</div></div>'
++'<div class="stat g"><div class="hd">'+icon('users',14)+'посещаемость</div><div class="num">'+att+'%</div><div class="muted">'+l.missed+' отмен</div></div>'
++'<div class="stat '+(a.pace>=0?'g':'a')+'"><div class="hd">'+icon('trend',14)+'темп к плану</div><div class="num">'+(a.pace>=0?'+':'')+Math.round(a.pace)+' ч</div><div class="muted">план '+Math.round(a.plannedSoFar)+' ч</div></div>'
++'<div class="stat '+(finOk?'g':'m')+'"><div class="hd">'+icon('flag',14)+'прогноз конца</div><div class="num" style="font-size:19px">'+(finDate?ruDate(finDate):'—')+'</div><div class="muted">'+(finOk?'до '+targetLabel(s).toLowerCase():'после срока')+'</div></div>'
++'</div>'
 +'<div class="verdict '+(a.enough?'ok':'bad')+'">'+(a.enough?'Успеваете: вместится '+Math.round(a.capLeft)+' зан., нужно '+Math.round(a.needed.left)
 :'Не хватает ≈ '+Math.round(a.needed.left-a.capLeft)+' занятий')+'</div>'
 +'<div class="verdict '+(a.pace>=0?'ok':'warn')+'">Темп: '+a.conducted+' ч из плановых '+Math.round(a.plannedSoFar)+' ч</div>'
++'<div class="verdict '+(finOk?'ok':'bad')+'">'+(finDate?('При текущем темпе программа закончится '+ruDate(finDate)+(finOk?' — запас '+Math.max(0,Math.round((new Date(a.target)-new Date(finDate))/86400000/7))+' нед.':' — не успеть к сроку')):'Расписание не задано — прогноз недоступен')+'</div>'
 +'<div class="card"><b>Расчёт нагрузки</b>'
 +'<div class="chartrow"><span class="lbl">Нужно по темам</span><span class="tr"><div style="width:100%;background:linear-gradient(90deg,var(--ex-prof),var(--accent2))"></div></span><span class="val">'+Math.round(a.needed.total)+'</span></div>'
 +'<div class="chartrow"><span class="lbl">Вместится</span><span class="tr"><div style="width:'+capPct+'%;background:linear-gradient(90deg,var(--info),var(--accent2))"></div></span><span class="val">'+Math.round(a.capTotal)+'</span></div>'
 +'<div class="chartrow"><span class="lbl">Проведено</span><span class="tr"><div style="width:'+condPct+'%;background:linear-gradient(90deg,var(--teal),var(--good))"></div></span><span class="val">'+a.conducted+'</span></div>'
-+'<div class="muted" style="margin-top:8px">Норма на тему: '+defLessons(s)+'. 1:30 = 1,5 занятия.</div></div>';
++'<div class="chartrow"><span class="lbl">Осталось</span><span class="tr"><div style="width:'+leftPct+'%;background:linear-gradient(90deg,var(--warn),var(--ex-prof))"></div></span><span class="val">'+Math.round(a.needed.left)+'</span></div>'
++'<div class="muted" style="margin-top:8px">Норма на тему: '+defLessons(s)+'. 1:30 = 1,5 занятия. Чтобы успеть к сроку нужно ≥ '+(Math.round(reqW*10)/10)+' зан/нед (сейчас '+a.lpw+').</div></div>'
++'<div class="card"><div class="row" style="margin-bottom:2px">'+icon('trend',16)+'<b>Динамика · 8 недель</b></div>'
++'<div class="bars">'+wk.map(w=>'<div class="bar" style="cursor:default"><span>'+w.h+'ч</span><i style="height:'+Math.max(6,Math.round(100*w.h/maxWk))+'%;background:linear-gradient(180deg,var(--teal),var(--good))"></i><b>'+w.label+'</b></div>').join('')+'</div>'
++'<div class="muted" style="margin-top:6px">В этом месяце '+hNow+' ч · в прошлом '+hPrev+' ч. Столбик — часы проведённых занятий за неделю.</div></div>'
++'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('users',16)+'<b>Посещаемость</b><span class="grow"></span><b class="'+(att>=80?'ok':att>=60?'warnc':'bad')+' num">'+att+'%</b></div>'
++'<div class="pbar"><div style="width:'+att+'%"></div></div>'
++'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><span class="st held">'+icon('check',12)+'было: '+l.held+'</span><span class="st missed">'+icon('ban',12)+'отмен: '+l.missed+'</span><span class="st plan">'+icon('clock',12)+'в плане: '+l.plan+'</span></div>'
++(rlist.length?'<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+rlist.map(r=>'<span class="badge grade"><i></i>'+esc(r)+' × '+reasons[r]+'</span>').join('')+'</div>':'')
++'</div>'
++'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('book',16)+'<b>Программа по темам</b><span class="grow"></span><span class="muted">'+t.d+' / '+t.t+'</span></div>'
++'<div class="pbar" style="margin-bottom:8px"><div style="width:'+t.p+'%"></div></div>'
++'<div class="listcard" style="border:1px solid var(--line);border-radius:12px">'
++(topics.length?topics.map(z=>'<div class="item"><span class="check '+(z.x.done?'done':'todo')+'">'+icon(z.x.done?'checkcircle':'circle',20)+'</span>'
++'<span class="main" style="cursor:default"><b style="font-weight:'+(z.x.done?800:600)+'">'+esc(z.x.name)+'</b>'
++(z.hs?'<div class="muted">подтемы: '+z.dn+'/'+z.tt+'</div>':'')
++'<div class="pbar" style="margin-top:5px"><div style="width:'+z.p+'%"></div></div></span>'
++'<span class="row" style="gap:6px;flex:none;align-self:flex-start">'
++(nextIds.has(z.i)?'<span class="badge sch"><i></i>далее</span>':'')
++(z.x.done?'<span class="st held">'+icon('check',12)+'пройдено</span>':'<span class="st plan">'+icon('clock',12)+z.left+' зан.</span>')
++'</span></div>').join(''):'<div class="item muted">Тем пока нет.</div>')
++'</div>'
++(nextT.length?'<div class="muted" style="margin-top:8px">Ближайшие темы: '+nextT.map(z=>esc(z.x.name)).join(' · ')+'.</div>':'')
++'</div>'
++(hw.length?'<div class="card"><div class="row" style="margin-bottom:6px">'+icon('note',16)+'<b>Последние домашние задания</b></div>'
++'<div class="listcard" style="border:1px solid var(--line);border-radius:12px">'+hw.map(x=>'<div class="item"><span class="main" style="cursor:default"><div class="muted">'+ruDate(x.date)+' · '+wdOf(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.homework)+'</b></span></div>').join('')+'</div></div>':'')
++'<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0">'
++'<button class="btn small" data-action="lesson-add" data-id="'+s.id+'">'+icon('plus',15)+'Занятие</button>'
++'<button class="btn small ghost" data-action="drawer-lessons" data-id="'+s.id+'">'+icon('cal',15)+'Журнал</button>'
++'<button class="btn small ghost" data-action="drawer-topics" data-id="'+s.id+'">'+icon('book',15)+'Темы</button>'
++'<button class="btn small ghost" data-action="report" data-id="'+s.id+'">'+icon('send',15)+'Отчёт родителю</button>'
++'</div>';
+return h;
 }
 function addTopicByName(s,n){
 if(!s||!n)return false;
