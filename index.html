@@ -353,8 +353,8 @@ if(f)f.style.display='grid';
 </script>
 <script>
 'use strict';
-const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase';
-const BUILD='29.12-plan-active';
+const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase',LSOPS='tutor.ops.v1';
+const BUILD='30.12-delete-fix';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -652,10 +652,11 @@ return '';
 }
 const pageLink=s=>{const b=appBase();if(!b)return '';return b+(b.indexOf('?')>=0?'&':'?')+'st='+(s.code||'')};
 const ST_CODE=(new URLSearchParams(location.search).get('st')||'').trim().toUpperCase();
-let LIB=[],ops=[],tombs=[],catErr='',pgErr='',lastSync=0,syncing=false,diagLog='',uploadXHR=null,rtSock=null,rtHeart=null,cloudChecking=false,reattachId=null;
+let LIB=[],ops=(()=>{try{const o=JSON.parse(localStorage.getItem(LSOPS));return Array.isArray(o)?o:[]}catch(e){return[]}})(),tombs=[],catErr='',pgErr='',lastSync=0,syncing=false,diagLog='',uploadXHR=null,rtSock=null,rtHeart=null,cloudChecking=false,reattachId=null;
 let jDirty=false,jErr='',lastJSync=0,jsyncing=false,jCloud={students:0,payments:0,ts:0},prevSnap=null,moneySigCache='',moneyWd='all',moneyMonths=6;
 try{const t=JSON.parse(localStorage.getItem(LST));if(Array.isArray(t))tombs=t}catch(e){}
-const saveTombs=()=>{try{localStorage.setItem(LST,JSON.stringify(tombs.slice(-200)))}catch(e){}};
+const saveTombs=()=>{try{localStorage.setItem(LST,JSON.stringify(tombs.slice(-500)))}catch(e){}};
+function saveOps(){try{localStorage.setItem(LSOPS,JSON.stringify(ops.slice(-400)))}catch(e){}}
 function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('tutorFiles',1);
 r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('f'))d.createObjectStore('f')};
 r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('IndexedDB недоступна'))})}
@@ -736,8 +737,8 @@ try{const jr=await netPath('/rest/v1/'+JTBL+'?id=eq.journal&select=ts',{headers:
 catch(e){out('4/5 Журнал недоступен: '+netErr(e))}
 out('5/5 Готово.');
 }
-function queueOp(m){const i=ops.findIndex(o=>o.id===m.id&&o.t==='up');if(i>=0)ops.splice(i,1);ops.push({t:'up',id:m.id,row:rowOf(m)})}
-function queueDel(id){ops=ops.filter(o=>o.id!==id);ops.push({t:'del',id});if(tombs.indexOf(id)<0)tombs.push(id);saveTombs()}
+function queueOp(m){const i=ops.findIndex(o=>o.id===m.id&&o.t==='up');if(i>=0)ops.splice(i,1);m._dirty=true;ops.push({t:'up',id:m.id,row:rowOf(m)});saveOps()}
+function queueDel(id){ops=ops.filter(o=>o.id!==id);ops.push({t:'del',id});if(tombs.indexOf(id)<0)tombs.push(id);saveTombs();saveOps()}
 const sig=a=>JSON.stringify(a.map(m=>[m.id,m.storage,m.title,m.size,(m.grants||[]).join('|'),m.topic,m.sub||'']));
 function paintSync(){
 const el=$('#syncLine');if(!el)return;
@@ -758,9 +759,9 @@ try{
 for(let i=0;i<ops.length;i++){
 const o=ops[i];
 try{
-if(o.t==='del'){await catDel(o.id);tombs=tombs.filter(t=>t!==o.id);saveTombs()}
-else await catUp([o.row]);
-ops.splice(i,1);i--;
+if(o.t==='del'){await catDel(o.id)}
+else{await catUp([o.row]);const lm=LIB.find(x=>x.id===o.id);if(lm)delete lm._dirty}
+ops.splice(i,1);i--;saveOps();
 }catch(e){if(noTbl(e)){catErr='table';syncing=false;softRender();return}break}
 }
 const rows=await catList();
@@ -775,10 +776,14 @@ if(o.blobKey)m.blobKey=o.blobKey;
 if(o.pushErr)m.pushErr=o.pushErr;
 if(o.nextTry)m.nextTry=o.nextTry;
 }
+if(o&&o._dirty)m._dirty=true;
 if(migrateLibItem(m))queueOp(m);
 map.set(m.id,m);
 });
-LIB.forEach(m=>{if(!map.has(m.id)&&tombs.indexOf(m.id)<0){map.set(m.id,m);queueOp(m)}});
+LIB.forEach(m=>{
+if(map.has(m.id)||tombs.indexOf(m.id)>=0)return;
+if(m._dirty||ops.some(o=>o.id===m.id&&o.t==='up')){map.set(m.id,m);queueOp(m);return}
+});
 const next=[...map.values()].sort((a,b)=>String(a.added).localeCompare(String(b.added))||String(a.title).localeCompare(String(b.title),'ru'));
 const changed=sig(next)!==sig(LIB);
 LIB=next;catErr='';lastSync=Date.now();save();
@@ -1249,7 +1254,7 @@ function loadDB(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.i
 let DB=loadDB()||seed();
 migrateAll();
 LIB=DB.library.slice();
-LIB.forEach(m=>{if(tombs.indexOf(m.id)<0)queueOp(m)});
+LIB.forEach(m=>{if(m._dirty&&tombs.indexOf(m.id)<0)queueOp(m)});
 let VIEWS=(()=>{try{const v=JSON.parse(localStorage.getItem(LSV));return Array.isArray(v)?v:[]}catch(e){return[]}})();
 const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',stf:'active',sort:'name',q:'',bulk:false,sel:new Set(),exp:new Set(),libExam:'ОГЭ',libTopic:null,libSub:null};
 const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null;
@@ -2378,7 +2383,7 @@ case 'export-csv':exportCSV();break;
 case 'import-trigger':$('#importFile').click();break;
 case 'import-yes':if(pendingImport){snapshot();DB=pendingImport;migrateAll();LIB=DB.library.slice();LIB.forEach(queueOp);syncOrder();save();renderAll();syncCatalog(true)}break;
 case 'restore':UI.confirm={msg:'Восстановить копию от '+ruDate(String(ds.key).slice(LSB.length))+'?',a:'restore-yes',ds:{key:ds.key}};renderOverlays();break;
-case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();LIB=DB.library.slice();syncOrder();save();renderAll()}catch(e){toast('Копия повреждена')}break;
+case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();LIB=DB.library.slice();LIB.forEach(queueOp);syncOrder();save();renderAll();syncCatalog(true)}catch(e){toast('Копия повреждена')}break;
 case 'wipe':UI.confirm={msg:'Очистить учеников и занятия здесь и в облачном журнале?',a:'wipe-yes',ds:{}};renderOverlays();break;
 case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:LIB,customTopics:DB.customTopics||{}};save();renderAll();toast('Данные очищены',true);break;
 case 'toast-undo':clearTimeout(toastTimer);undo();break;
