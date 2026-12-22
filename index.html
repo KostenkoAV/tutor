@@ -365,7 +365,7 @@ if((e.ctrlKey||e.metaKey)&&['+','-','=','0','Digit0','Minus','Equal','NumpadAdd'
 });
 })();
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase',LSOPS='tutor.ops.v1';
-const BUILD='32.12-analysis-report';
+const BUILD='33.12-manual-save';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -993,34 +993,37 @@ return{total,left};
 }
 function weeksBetween(a,b){if(!a||!b)return 0;const d=(new Date(b)-new Date(a))/86400000;return Math.max(0,d/7)}
 function sortLessons(s){(s.lessons||[]).sort((a,b)=>{const ka=a.date+'|'+(a.time||''),kb=b.date+'|'+(b.time||'');return ka<kb?-1:ka>kb?1:0})}
-function stripFuturePlans(s){s.lessons=(s.lessons||[]).filter(l=>!(l.planned&&l.status==='plan'&&l.date>=today()))}
+function slotKeyOf(l){return l.origin||(l.date+'|'+(l.time||''))}
+function stripFuturePlans(s){s.lessons=(s.lessons||[]).filter(l=>!(l.planned&&!l.manual&&l.status==='plan'&&l.date>=today()))}
 function ensurePlan(s){
 if(s.status!=='active'||!(s.schedule||[]).length)return;
+if(!Array.isArray(s.skipSlots))s.skipSlots=[];
 const start=(s.startDate&&s.startDate>today())?s.startDate:today();
 const target=targetDate(s);
-const keys=new Set(),plan=[];
+const need=new Map();
 const d=new Date(start),end=new Date(target);
 let guard=0;
 while(d<=end&&guard<1500){
 const di=(d.getDay()+6)%7;
 (s.schedule||[]).forEach(sl=>{
-if(DAYS.indexOf(sl.day)===di){
-const key=iso(d)+'|'+sl.from;
-keys.add(key);
-plan.push({date:iso(d),time:sl.from,duration:slotHours(sl)});
-}
+if(DAYS.indexOf(sl.day)===di){const date=iso(d);need.set(date+'|'+sl.from,{date:date,time:sl.from,duration:slotHours(sl)})}
 });
 d.setDate(d.getDate()+1);guard++;
 }
-s.lessons=(s.lessons||[]).filter(l=>!(l.planned&&l.status==='plan'&&l.date>=today()&&!keys.has(l.date+'|'+(l.time||''))));
-const have=new Set((s.lessons||[]).map(l=>l.date+'|'+(l.time||'')));
-plan.forEach(p=>{
-const k=p.date+'|'+p.time;
-if(!have.has(k)){
-s.lessons.push({id:uid(),planned:true,status:'plan',date:p.date,time:p.time,duration:p.duration,
+const taken=new Set();
+s.lessons=(s.lessons||[]).filter(l=>{
+if(l.date<today())return true;
+const key=slotKeyOf(l);
+if(need.has(key)){taken.add(key);return true}
+if(l.manual)return true;
+if(l.planned&&l.status==='plan')return false;
+return true;
+});
+need.forEach((p,key)=>{
+if(taken.has(key)||s.skipSlots.indexOf(key)>=0)return;
+s.lessons.push({id:uid(),planned:true,manual:false,origin:key,status:'plan',date:p.date,time:p.time,duration:p.duration,
 amount:Math.round((s.rate||0)*p.duration*100)/100,topic:'',homework:'',reason:''});
-have.add(k);
-}
+taken.add(key);
 });
 sortLessons(s);
 }
@@ -1181,7 +1184,7 @@ function republishAll(){
 DB.students.forEach(s=>{if(s.code)publishPage(s,true)});
 }
 function seed(){
-const students=ROSTER.map(r=>Object.assign({id:uid(),demo:false,created:'2026-06-23',phone:'',parent_phone:'',code:'',
+const students=ROSTER.map(r=>Object.assign({id:uid(),demo:false,created:'2026-06-23',phone:'',parent_phone:'',code:'',skipSlots:[],
 defLessons:DEF_LESSONS[r.exam]||2,examDate:'',startDate:'',autoPay:r.autoPay!==false,grants:[],
 topics:buildTopics(r.exam?TPL[r.exam]:['Повторение','Счёт и дроби','Текстовые задачи','Геометрия'],0,DEF_LESSONS[r.exam]||2),lessons:[]},r,{schedule:(r.schedule||[]).slice()}));
 const byName={};students.forEach(s=>byName[s.fio]=s);
@@ -1247,6 +1250,7 @@ if(s.code==null)s.code='';
 if(!Array.isArray(s.grants))s.grants=[];
 if(!Array.isArray(s.topics))s.topics=[];
 if(!Array.isArray(s.lessons))s.lessons=[];
+if(!Array.isArray(s.skipSlots))s.skipSlots=[];
 if(!s.status||STATUSES.indexOf(s.status)<0)s.status='active';
 s.lessons.forEach(l=>{
 if(l.duration==null)l.duration=1;
@@ -1254,6 +1258,8 @@ if(l.time==null)l.time='';
 if(l.reason==null)l.reason='';
 if(!l.status)l.status=l.planned?'plan':'held';
 if(l.planned==null)l.planned=false;
+if(l.manual==null)l.manual=!l.planned;
+if(l.origin==null)l.origin=l.planned?(l.date+'|'+(l.time||'')):'';
 if(!l.id)l.id=uid();
 });
 mergeOgeTopics(s);
@@ -2447,7 +2453,9 @@ case 'lesson-edit':UI.modal={type:'lesson',id,i};renderOverlays();break;
 case 'lesson-held':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='held';l.reason='';
 const created=autoPayment(s,l);save();renderAll();toast(created?'Было · платёж '+money(l.amount)+' создан':'Отмечено: было');publishPage(s,true)}break}
 case 'lesson-missed':{const s=getS(id);if(s&&s.lessons[i]){const l=s.lessons[i];l.status='missed';if(!l.reason)l.reason=CANCEL_REASONS[0];removeAutoPayment(s,l);save();UI.modal={type:'lesson',id,i};renderAll();publishPage(s,true)}break}
-case 'lesson-del':{const s=getS(id);if(s&&s.lessons[i]){snapshot();removeAutoPayment(s,s.lessons[i]);s.lessons.splice(i,1);sortLessons(s);save();renderAll();toast('Занятие удалено',true);publishPage(s,true)}break}
+case 'lesson-del':{const s=getS(id);if(s&&s.lessons[i]){snapshot();const l=s.lessons[i];
+if(l.planned&&(l.status||'held')==='plan'){const k=slotKeyOf(l);if(!Array.isArray(s.skipSlots))s.skipSlots=[];if(s.skipSlots.indexOf(k)<0)s.skipSlots.push(k);s.skipSlots=s.skipSlots.slice(-400)}
+removeAutoPayment(s,l);s.lessons.splice(i,1);sortLessons(s);save();renderAll();toast('Занятие удалено',true);publishPage(s,true)}break}
 case 'move':{const k=DB.order.indexOf(id),jj=k+(+ds.dir);if(k>=0&&jj>=0&&jj<DB.order.length){const tmp=DB.order[k];DB.order[k]=DB.order[jj];DB.order[jj]=tmp;save();renderList()}break}
 case 'export-ics':dl('tutor_schedule.ics',buildICS(),'text/calendar');break;
 case 'export-json':dl('tutor_backup_'+today()+'.json',JSON.stringify(DB,null,2),'application/json');break;
@@ -2594,11 +2602,11 @@ defLessons:parseNum(fd.get('defLessons'))||'',goal:String(fd.get('goal')||'').tr
 const id=f.dataset.id;
 if(id){const s=getS(id);if(s){const oldRate=s.rate,oldName=s.fio;Object.assign(s,vals);
 if(oldName!==s.fio){LIB.forEach(m=>{const k=(m.grants||[]).indexOf(oldName);if(k>=0){m.grants[k]=s.fio;queueOp(m)}})}
-if(oldRate!==s.rate)s.lessons.forEach(l=>{if(l.status==='plan')l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100});
+if(oldRate!==s.rate)s.lessons.forEach(l=>{if(l.status==='plan'&&!l.manual)l.amount=Math.round((s.rate||0)*(l.duration||1)*100)/100});
 ensurePlan(s);if(s.status!=='active')stripFuturePlans(s);
 save();UI.modal=null;renderAll();syncCatalog(true);publishPage(s,true)}}
 else{
-const s=Object.assign({id:uid(),created:today(),demo:false,code:'',topics:[],lessons:[],grants:[]},vals);
+const s=Object.assign({id:uid(),created:today(),demo:false,code:'',skipSlots:[],topics:[],lessons:[],grants:[]},vals);
 if(fd.get('tpl')&&TPL[s.exam])s.topics=TPL[s.exam].map(e=>tplEntry(e,defLessons(s)));
 DB.students.push(s);DB.order.push(s.id);ensurePlan(s);if(s.status!=='active')stripFuturePlans(s);
 save();UI.modal=null;UI.drawer=s.id;renderAll();
@@ -2617,8 +2625,13 @@ topic:String(fd.get('topic')||'').trim(),homework:String(fd.get('homework')||'')
 const i=+f.dataset.i;
 const old=i>=0&&s.lessons[i]?s.lessons[i]:null;
 const oldStatus=old?(old.status||'held'):null;
+const oldKey=old?slotKeyOf(old):'';
 if(old)Object.assign(old,vals);else s.lessons.push(Object.assign({id:uid(),planned:false},vals));
 const cur=old||s.lessons[s.lessons.length-1];
+cur.manual=true;
+if(!cur.origin)cur.origin=oldKey||(cur.planned?cur.date+'|'+(cur.time||''):'');
+if(!Array.isArray(s.skipSlots))s.skipSlots=[];
+if(cur.origin)s.skipSlots=s.skipSlots.filter(k=>k!==cur.origin);
 if(status==='held'&&oldStatus!=='held')autoPayment(s,cur);
 if(status!=='held'&&oldStatus==='held')removeAutoPayment(s,cur);
 sortLessons(s);save();UI.modal=null;renderAll();publishPage(s,true);
