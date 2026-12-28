@@ -295,10 +295,30 @@ box-shadow:0 18px 50px rgba(0,0,0,.5);max-width:min(560px,92vw);animation:toasti
 #fatal button{display:block;width:100%;margin:8px 0;padding:13px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;
 background:linear-gradient(135deg,#6d5efc,#c04df0);color:#fff}
 #fatal button.ghost{background:#1a2038;border:1px solid #2a3050;color:#eef1ff}
+.item.swipe{position:relative;overflow:hidden;padding:0;display:block;touch-action:pan-y}
+.swipe .swbody{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 15px;
+transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .24s}
+.swipe .swbody.subrow{padding-left:32px}
+.swipe .swwash{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:rgba(255,84,112,.3);transition:opacity .24s}
+.swipe .swcurtain{position:absolute;inset:0;z-index:3;pointer-events:none;display:flex;align-items:center;gap:12px;padding:0 16px;
+transform:translateX(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);will-change:transform;
+border-left:2px solid rgba(255,255,255,.42);
+background:linear-gradient(90deg,#ff5470 0%,#e0325f 55%,#a81246 100%)}
+.swipe .swlabel{display:inline-flex;align-items:center;gap:9px;color:#fff;font-weight:800;font-size:15.5px;letter-spacing:.2px;
+white-space:nowrap;opacity:0;text-shadow:0 2px 12px rgba(70,0,14,.55)}
+.swipe .swhint{margin-left:auto;color:rgba(255,255,255,.9);font-size:11.5px;font-weight:800;letter-spacing:.5px;
+text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .18s}
+.swipe.armed .swhint{opacity:1}
+.swipe.armed .swcurtain{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.swipe.armed .swlabel{transform:scale(1.04)}
+.swipe.swiping .swbody,.swipe.swiping .swwash,.swipe.swiping .swcurtain{transition:none}
 body[data-density=compact] .card{padding:9px 11px;margin:7px 0}
 body[data-density=compact] .scard .name{font-size:14.5px}
 body[data-density=compact] .avatar{width:38px;height:38px;border-radius:11px;font-size:13px}
 body[data-density=compact] .item{padding:8px 11px}
+body[data-density=compact] .item.swipe{padding:0}
+body[data-density=compact] .swipe .swbody{padding:8px 11px}
+body[data-density=compact] .swipe .swbody.subrow{padding-left:24px}
 body[data-density=compact] .subrow{padding-left:24px}
 body[data-density=compact] .stat{padding:9px 11px}
 body[data-density=compact] .stat .num{font-size:22px}
@@ -365,7 +385,7 @@ if((e.ctrlKey||e.metaKey)&&['+','-','=','0','Digit0','Minus','Equal','NumpadAdd'
 });
 })();
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase',LSOPS='tutor.ops.v1';
-const BUILD='33.12-manual-save';
+const BUILD='36.12-no-hint';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -665,9 +685,18 @@ const pageLink=s=>{const b=appBase();if(!b)return '';return b+(b.indexOf('?')>=0
 const ST_CODE=(new URLSearchParams(location.search).get('st')||'').trim().toUpperCase();
 let LIB=[],ops=(()=>{try{const o=JSON.parse(localStorage.getItem(LSOPS));return Array.isArray(o)?o:[]}catch(e){return[]}})(),tombs=[],catErr='',pgErr='',lastSync=0,syncing=false,diagLog='',uploadXHR=null,rtSock=null,rtHeart=null,cloudChecking=false,reattachId=null;
 let jDirty=false,jErr='',lastJSync=0,jsyncing=false,jCloud={students:0,payments:0,ts:0},prevSnap=null,moneySigCache='',moneyWd='all',moneyMonths=6;
+const purgeTimers={};
 try{const t=JSON.parse(localStorage.getItem(LST));if(Array.isArray(t))tombs=t}catch(e){}
 const saveTombs=()=>{try{localStorage.setItem(LST,JSON.stringify(tombs.slice(-500)))}catch(e){}};
 function saveOps(){try{localStorage.setItem(LSOPS,JSON.stringify(ops.slice(-400)))}catch(e){}}
+function purgeLater(m){
+if(!m)return;
+const id=m.id,path=m.path||'',blob=m.blobKey||'';
+if(!path&&!blob)return;
+clearTimeout(purgeTimers[id]);
+purgeTimers[id]=setTimeout(()=>{delete purgeTimers[id];if(path)supaDelete(path);if(blob)idbDel(blob)},20000);
+}
+function purgeCancel(id){if(purgeTimers[id]){clearTimeout(purgeTimers[id]);delete purgeTimers[id]}}
 function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('tutorFiles',1);
 r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('f'))d.createObjectStore('f')};
 r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('IndexedDB недоступна'))})}
@@ -760,7 +789,12 @@ const txt=bad?'таблицы не созданы — выполни SQL ниж�
 :(lastSync?'синхронизировано '+hhmm(lastSync):'подключение…'));
 el.innerHTML='<span class="dot '+dot+(syncing?' pulse':'')+'"></span><span>'+esc(txt)+'</span>';
 }
-function softRender(){if(ST_CODE)return;if(UI.modal||UI.drawer){paintSync();return}renderAll()}
+function softRender(){
+if(ST_CODE)return;
+if(swipeState&&swipeState.active)return;
+if(UI.modal||UI.drawer){paintSync();return}
+renderAll();
+}
 async function syncCatalog(force){
 if(ST_CODE)return;
 if(syncing)return;
@@ -808,8 +842,8 @@ syncing=false;paintSync();
 if(catErr==='table')softRender();
 }
 const clean=o=>JSON.stringify(o,(k,v)=>k==='_ts'?undefined:v);
-function journalSig(){return clean({s:DB.students,p:DB.payments,o:DB.order,c:DB.customTopics})}
-function journalPayload(){return{students:DB.students,payments:DB.payments,order:DB.order,customTopics:DB.customTopics||{}}}
+function journalSig(){return clean({s:DB.students,p:DB.payments,o:DB.order,c:DB.customTopics,h:DB.hiddenTheory})}
+function journalPayload(){return{students:DB.students,payments:DB.payments,order:DB.order,customTopics:DB.customTopics||{},hiddenTheory:DB.hiddenTheory||[]}}
 async function jPush(ts){
 const r=await netPath('/rest/v1/'+JTBL,{method:'POST',headers:rH({'Prefer':'resolution=merge-duplicates,return=minimal'}),
 body:JSON.stringify([{id:'journal',kind:'doc',payload:journalPayload(),ts:ts,del:false}])});
@@ -840,6 +874,7 @@ DB.students=Array.isArray(p.students)?p.students:DB.students;
 DB.payments=Array.isArray(p.payments)?p.payments:DB.payments;
 DB.order=Array.isArray(p.order)?p.order:DB.order;
 DB.customTopics=(p.customTopics&&typeof p.customTopics==='object')?p.customTopics:(DB.customTopics||{});
+DB.hiddenTheory=Array.isArray(p.hiddenTheory)?p.hiddenTheory:(DB.hiddenTheory||[]);
 DB._jts=rts;jDirty=false;changed=true;
 migrateAll();syncOrder();
 prevSnap=journalSig();
@@ -881,12 +916,15 @@ function grantedCount(s){return LIB.filter(m=>(m.grants||[]).indexOf(s.fio)>=0&&
 function matsOfLib(exam,topic,sub){return LIB.filter(m=>m.exam===exam&&m.topic===topic&&(sub==null?true:(m.sub||'')===sub))}
 function tplNames(exam){return (TPL[exam]||[]).map(e=>typeof e==='string'?e:e.n)}
 function tplEntry2(exam,name){return (TPL[exam]||[]).find(e=>typeof e==='object'&&e.n===name)}
+function theoryHidden(k){return Array.isArray(DB.hiddenTheory)&&DB.hiddenTheory.indexOf(k)>=0}
+function hideTheory(k){if(!Array.isArray(DB.hiddenTheory))DB.hiddenTheory=[];if(DB.hiddenTheory.indexOf(k)<0)DB.hiddenTheory.push(k)}
+function unhideTheory(k){if(Array.isArray(DB.hiddenTheory))DB.hiddenTheory=DB.hiddenTheory.filter(x=>x!==k)}
 function libTopics(exam){
 const list=tplNames(exam).slice();
 LIB.forEach(m=>{if((m.exam||'')===exam&&m.topic&&list.indexOf(m.topic)<0)list.push(m.topic)});
 const cu=(DB.customTopics&&DB.customTopics[exam])||[];
 cu.forEach(t=>{if(list.indexOf(t)<0)list.push(t)});
-return list;
+return list.filter(t=>!theoryHidden((exam||'')+'|'+t));
 }
 function topicOrderSort(topics,exam){
 const order=libTopics(exam);
@@ -1228,12 +1266,13 @@ s.lessons=lessons;
 });
 const FIX={'Богдан':{'2026-11-07':{amount:1000},'2026-11-21':{duration:1.5,amount:2250}}};
 students.forEach(s=>{const f=FIX[s.fio];if(!f)return;(s.lessons||[]).forEach(l=>{const o=f[l.date];if(o)Object.assign(l,o)})});
-return {order:[],students,payments,library:[],customTopics:{}};
+return {order:[],students,payments,library:[],customTopics:{},hiddenTheory:[]};
 }
 function migrateAll(){
 if(!Array.isArray(DB.payments))DB.payments=[];
 if(!Array.isArray(DB.library))DB.library=[];
 if(!DB.customTopics||typeof DB.customTopics!=='object')DB.customTopics={};
+if(!Array.isArray(DB.hiddenTheory))DB.hiddenTheory=[];
 DB.library.forEach(m=>{
 if(!m.storage)m.storage=m.kind==='link'?'link':(m.path?'cloud':'pending');
 if(m.storage==='local')m.storage='pending';
@@ -1276,7 +1315,7 @@ LIB=DB.library.slice();
 LIB.forEach(m=>{if(m._dirty&&tombs.indexOf(m.id)<0)queueOp(m)});
 let VIEWS=(()=>{try{const v=JSON.parse(localStorage.getItem(LSV));return Array.isArray(v)?v:[]}catch(e){return[]}})();
 const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',stf:'active',sort:'name',q:'',bulk:false,sel:new Set(),exp:new Set(),libExam:'ОГЭ',libTopic:null,libSub:null};
-const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null;
+const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null,swipeState=null;
 function syncOrder(){DB.order=(DB.order||[]).filter(id=>DB.students.some(s=>s.id===id));DB.students.forEach(s=>{if(DB.order.indexOf(s.id)<0)DB.order.push(s.id)})}
 syncOrder();
 function save(){
@@ -1291,7 +1330,14 @@ function dailyBackup(){try{localStorage.setItem(LSB+today(),JSON.stringify({t:Da
 const ks=Object.keys(localStorage).filter(k=>k.indexOf(LSB)===0).sort();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}}
 function saveViews(){try{localStorage.setItem(LSV,JSON.stringify(VIEWS))}catch(e){}}
 function snapshot(){UNDO.push(JSON.stringify(DB));if(UNDO.length>10)UNDO.shift()}
-function undo(){if(!UNDO.length)return;DB=JSON.parse(UNDO.pop());migrateAll();LIB=DB.library.slice();syncOrder();save();UI.toast=null;renderAll();toast('Восстановлено',false)}
+function undo(){
+if(!UNDO.length)return;
+DB=JSON.parse(UNDO.pop());migrateAll();LIB=DB.library.slice();
+tombs=tombs.filter(t=>!LIB.some(m=>m.id===t));saveTombs();
+ops=ops.filter(o=>!(o.t==='del'&&LIB.some(m=>m.id===o.id)));
+LIB.forEach(m=>{purgeCancel(m.id);queueOp(m)});
+saveOps();syncOrder();save();UI.toast=null;renderAll();toast('Восстановлено',false);syncCatalog(true);
+}
 function toast(msg,undoable){UI.toast={msg,undoable:!!undoable};clearTimeout(toastTimer);toastTimer=setTimeout(()=>{UI.toast=null;renderOverlays()},8000);renderOverlays()}
 const getS=id=>DB.students.find(s=>s.id===id);
 const namesOf=p=>(p.students||[]).map(id=>{const s=getS(id);return s?s.fio:'?'}).join(' + ');
@@ -1339,6 +1385,7 @@ return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'
 function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 function renderAll(){
 if(ST_CODE)return;
+swipeState=null;
 $('#navHome').innerHTML=icon('users',15)+'<span class="txt">Ученики</span>';
 $('#navLib').innerHTML=icon('book',15)+'<span class="txt">Теория</span>';
 $('#navUI').innerHTML=icon('sliders',15)+'<span class="txt">Вид</span>';
@@ -1422,6 +1469,13 @@ return '<div class="item ex-'+k+'"><span class="avatar sm">'+esc(initials(s.fio)
 +'<button class="iconbtn badb" data-action="lesson-missed" data-id="'+s.id+'" data-i="'+i+'" aria-label="Не было">'+icon('ban',15)+'</button>'
 +'</span></div>';
 }
+function swipeOpen(kind,attrs,bodyClass,inner){
+return '<div class="item swipe" data-swipe="'+kind+'" '+attrs+'>'
++'<div class="swbody'+(bodyClass?' '+bodyClass:'')+'">'+inner+'</div>'
++'<span class="swwash"></span>'
++'<div class="swcurtain"><span class="swlabel">'+icon('trash',18)+'Удалить</span><span class="swhint">отпусти</span></div>'
++'</div>';
+}
 function cloudSetupCard(){
 if(catErr!=='table'&&pgErr!=='table'&&jErr!=='table'&&cloudOK())return '';
 return '<div class="card" style="border-color:var(--warn)"><div class="row">'+icon('key',18)+'<b>Подключить облако — один раз</b></div>'
@@ -1453,14 +1507,15 @@ return '<div class="card listcard">'+(list.length?list.map(m=>{
 const badge=m.kind==='link'?'<span class="st cloud">ссылка</span>'
 :(m.storage==='cloud'?'<span class="st cloud">'+icon('cloud',12)+'облако</span>'
 :(m.blobKey?'<span class="st local">'+icon('clock',12)+'в очереди</span>':'<span class="st wait">'+icon('clock',12)+'ждёт файл</span>'));
-return '<div class="item"><span class="main" data-action="lib-open" data-lid="'+m.id+'">'
+const inner='<span class="main" data-action="lib-open" data-lid="'+m.id+'">'
 +'<b>'+esc(m.title)+'</b><div class="row" style="gap:6px;margin-top:3px;flex-wrap:wrap">'+badge
 +'<span class="muted">'+(m.size?mb(m.size):'')+' · открыто: '+(m.grants||[]).length+'</span></div>'
 +(m.pushErr?'<div class="muted" style="margin-top:3px;color:var(--bad)">Ошибка: '+esc(m.pushErr)+'</div>':'')
 +'</span>'
 +(m.storage==='pending'&&m.blobKey?'<button class="iconbtn okb" data-action="lib-push" data-lid="'+m.id+'" aria-label="Отправить или прикрепить файл">'+icon('cloud',15)+'</button>':'')
 +(m.storage!=='pending'?'<button class="iconbtn" data-action="lib-open" data-lid="'+m.id+'">'+icon('right',15)+'</button>':'')
-+'<span class="del" data-action="lib-del" data-lid="'+m.id+'">'+icon('trash',16)+'</span></div>';
++'<span class="del" data-action="lib-del" data-lid="'+m.id+'">'+icon('trash',16)+'</span>';
+return swipeOpen('mat','data-lid="'+m.id+'"','',inner);
 }).join('')
 :'<div class="item muted">Пока пусто — загрузи PDF или добавь ссылку.</div>')+'</div>';
 }
@@ -1490,26 +1545,32 @@ h+='<form id="libTopicForm" class="row" style="margin:8px 0"><input class="field
 +(libTopics(UI.libExam).length?libTopics(UI.libExam).map(t=>{
 const n=matsOfLib(UI.libExam,t).length;
 const ent=tplEntry2(UI.libExam,t);
-return '<div class="item"><span class="main" data-action="lib-topic" data-t="'+esc(t)+'"><b>'+esc(t)+'</b>'
+const inner='<span class="main" data-action="lib-topic" data-t="'+esc(t)+'"><b>'+esc(t)+'</b>'
 +(n?'<div class="muted">материалов: '+n+'</div>':'')+'</span>'
 +(ent&&ent.subs?'<span class="badge sch"><i></i>подтемы</span>':'')
 +(n?'<span class="badge sch"><i></i>'+n+'</span>':'')
-+'<span style="color:var(--muted)">'+icon('right',16)+'</span></div>';
++'<span style="color:var(--muted)">'+icon('right',16)+'</span>';
+return swipeOpen('topic','data-t="'+esc(t)+'"','',inner);
 }).join(''):'<div class="item muted">Тем пока нет — добавь первую выше.</div>')+'</div>';
 }else{
 const ent=tplEntry2(UI.libExam,UI.libTopic);
 const allMats=matsOfLib(UI.libExam,UI.libTopic);
-const subsList=ent&&ent.subs?ent.subs.slice():[];
+let subsList=ent&&ent.subs?ent.subs.slice():[];
 allMats.forEach(m=>{if(m.sub&&subsList.indexOf(m.sub)<0)subsList.push(m.sub)});
+subsList=subsList.filter(sb=>!theoryHidden((UI.libExam||'')+'|'+UI.libTopic+'|'+sb));
 const plain=allMats.filter(m=>!m.sub).length;
 if(subsList.length&&UI.libSub==null){
 h+='<div class="top" style="margin-top:8px"><h2 style="margin:0">'+esc(UI.libTopic)+'</h2><button class="btn small ghost" data-action="lib-back">'+icon('left',15)+'К темам</button></div>'
 +'<div class="card listcard">'
-+subsList.map(sb=>{const n=matsOfLib(UI.libExam,UI.libTopic,sb).length;
-return '<div class="item"><span class="main" data-action="lib-sub" data-s="'+esc(sb)+'"><b>'+esc(sb)+'</b>'+(n?'<div class="muted">материалов: '+n+'</div>':'')+'</span>'
++subsList.map(sb=>{
+const n=matsOfLib(UI.libExam,UI.libTopic,sb).length;
+const inner='<span class="main" data-action="lib-sub" data-s="'+esc(sb)+'"><b>'+esc(sb)+'</b>'
++(n?'<div class="muted">материалов: '+n+'</div>':'')+'</span>'
 +(n?'<span class="badge sch"><i></i>'+n+'</span>':'')
-+'<span style="color:var(--muted)">'+icon('right',16)+'</span></div>'}).join('')
-+(plain?'<div class="item"><span class="main" data-action="lib-sub" data-s=""><b>Без подтемы</b><div class="muted">материалов: '+plain+'</div></span><span style="color:var(--muted)">'+icon('right',16)+'</span></div>':'')
++'<span style="color:var(--muted)">'+icon('right',16)+'</span>';
+return swipeOpen('sub','data-s="'+esc(sb)+'"','',inner);
+}).join('')
++(plain?swipeOpen('sub','data-s=""','','<span class="main" data-action="lib-sub" data-s=""><b>Без подтемы</b><div class="muted">материалов: '+plain+'</div></span><span style="color:var(--muted)">'+icon('right',16)+'</span>'):'')
 +'</div>';
 }else if(subsList.length&&UI.libSub!=null){
 const list=matsOfLib(UI.libExam,UI.libTopic,UI.libSub).slice().sort((a,b)=>String(a.title).localeCompare(String(b.title),'ru'));
@@ -2300,6 +2361,72 @@ h+='<div class="muted" style="margin:14px 2px 0;text-align:center">Обновл�
 $('#app').innerHTML=h;
 applyUI();
 }
+function swipeParts(row){
+return{row:row,body:row.querySelector('.swbody'),wash:row.querySelector('.swwash'),
+cur:row.querySelector('.swcurtain'),lab:row.querySelector('.swlabel')};
+}
+function paintSwipe(st,p){
+if(st.body){st.body.style.transform='translateX('+(-Math.round(p*18))+'px)';st.body.style.opacity=(1-p*.25).toFixed(3)}
+if(st.wash)st.wash.style.opacity=(p*.55).toFixed(3);
+if(st.cur)st.cur.style.transform='translateX('+((1-p)*100).toFixed(2)+'%)';
+if(st.lab)st.lab.style.opacity=Math.min(1,p*1.8).toFixed(3);
+st.row.classList.toggle('armed',p>=1);
+}
+function triggerSwipeDelete(row){
+const kind=row.dataset.swipe;
+if(kind==='topic'){
+const t=row.dataset.t||'';const n=matsOfLib(UI.libExam,t).length;
+UI.confirm={msg:'Удалить тему «'+t+'»'+(n?' вместе с материалами ('+n+')':'')+'?',a:'lib-topic-del-yes',ds:{e:UI.libExam,t:t}};
+}else if(kind==='sub'){
+const t=UI.libTopic||'',sb=row.dataset.s||'';const n=matsOfLib(UI.libExam,t,sb).length;
+UI.confirm={msg:'Удалить подтему «'+(sb||'Без подтемы')+'»'+(n?' вместе с материалами ('+n+')':'')+'?',a:'lib-sub-del-yes',ds:{e:UI.libExam,t:t,s:sb}};
+}else if(kind==='mat'){
+const m=LIB.find(x=>x.id===row.dataset.lid);if(!m)return;
+UI.confirm={msg:'Удалить «'+m.title+'» у всех устройств?',a:'lib-del-yes',ds:{lid:m.id}};
+}else return;
+renderOverlays();
+}
+function endSwipe(cancel){
+const st=swipeState;swipeState=null;
+if(!st)return;
+st.row.classList.remove('swiping');
+try{st.row.releasePointerCapture(st.id)}catch(e){}
+const armed=!cancel&&st.active&&st.p>=1;
+paintSwipe(st,0);
+st.row.classList.remove('armed');
+if(st.active){suppressClick=true;setTimeout(()=>{suppressClick=false},350)}
+if(armed)triggerSwipeDelete(st.row);
+}
+document.addEventListener('pointerdown',e=>{
+if(ST_CODE||UI.modal||UI.confirm||UI.drawer)return;
+if(e.button!=null&&e.button!==0)return;
+const row=e.target&&e.target.closest?e.target.closest('.swipe'):null;
+if(!row||!row.dataset.swipe)return;
+if(swipeState)endSwipe(true);
+const st=swipeParts(row);
+st.x=e.clientX;st.y=e.clientY;st.id=e.pointerId;st.active=false;st.dead=false;st.p=0;st.buzz=false;
+st.th=Math.min(200,Math.max(110,row.clientWidth*0.5));
+swipeState=st;
+},true);
+document.addEventListener('pointermove',e=>{
+const st=swipeState;
+if(!st||e.pointerId!==st.id||st.dead)return;
+const dx=e.clientX-st.x,dy=e.clientY-st.y;
+if(!st.active){
+if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st.dead=true;swipeState=null;return}
+if(dx<-8&&Math.abs(dx)>Math.abs(dy)*1.2){
+st.active=true;st.row.classList.add('swiping');
+try{st.row.setPointerCapture(e.pointerId)}catch(err){}
+}else return;
+}
+if(e.cancelable)e.preventDefault();
+st.p=Math.max(0,Math.min(1,-dx/st.th));
+paintSwipe(st,st.p);
+if(st.p>=1&&!st.buzz){st.buzz=true;if(navigator.vibrate)try{navigator.vibrate(12)}catch(err){}}
+if(st.p<1)st.buzz=false;
+},{passive:false});
+document.addEventListener('pointerup',e=>{if(swipeState&&e.pointerId===swipeState.id)endSwipe(false)});
+document.addEventListener('pointercancel',e=>{if(swipeState&&e.pointerId===swipeState.id)endSwipe(true)});
 function doAction(a,ds){
 ds=ds||{};const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null,j=ds.j!=null&&ds.j!==''?+ds.j:null,pid=ds.pid||null,lid=ds.lid||null;
 if(ST_CODE){
@@ -2339,6 +2466,8 @@ case 'lib-sub':UI.libSub=ds.s||'';renderAll();break;
 case 'lib-sub-back':UI.libSub=null;renderAll();break;
 case 'lib-topic-add':{const inp=$('#libNewTopic');const n=inp?inp.value.trim():'';
 if(!n){toast('Впиши название темы');if(inp)inp.focus();break}
+const key=(UI.libExam||'')+'|'+n;
+if(theoryHidden(key)){unhideTheory(key);save();renderAll();toast('Тема возвращена в список');break}
 if(libTopics(UI.libExam).some(t=>t.toLowerCase()===n.toLowerCase())){toast('Такая тема уже есть');break}
 if(!DB.customTopics)DB.customTopics={};
 if(!Array.isArray(DB.customTopics[UI.libExam]))DB.customTopics[UI.libExam]=[];
@@ -2363,11 +2492,25 @@ cloudDiag(out).then(async()=>{await syncCatalog(true);await syncJournal();softRe
 case 'lib-del':{const m=LIB.find(x=>x.id===lid);if(m){UI.confirm={msg:'Удалить «'+m.title+'» у всех устройств?',a:'lib-del-yes',ds:{lid}};renderOverlays()}break}
 case 'lib-del-yes':{const m=LIB.find(x=>x.id===lid);
 if(m){snapshot();
-if(m.path)supaDelete(m.path);
-if(m.blobKey)idbDel(m.blobKey);
+purgeLater(m);
 LIB=LIB.filter(x=>x.id!==lid);
 queueDel(lid);
 save();renderAll();toast('Материал удалён',true);syncCatalog(true)}break}
+case 'lib-topic-del-yes':{const ex=ds.e||'',tp=ds.t||'';snapshot();
+const gone=LIB.filter(m=>(m.exam||'')===ex&&m.topic===tp);
+gone.forEach(m=>{purgeLater(m);queueDel(m.id)});
+LIB=LIB.filter(m=>!((m.exam||'')===ex&&m.topic===tp));
+if(DB.customTopics&&Array.isArray(DB.customTopics[ex]))DB.customTopics[ex]=DB.customTopics[ex].filter(x=>x!==tp);
+hideTheory(ex+'|'+tp);
+if(UI.libTopic===tp){UI.libTopic=null;UI.libSub=null}
+save();renderAll();toast('Тема удалена'+(gone.length?' · материалов: '+gone.length:''),true);syncCatalog(true);break}
+case 'lib-sub-del-yes':{const ex=ds.e||'',tp=ds.t||'',sb=ds.s||'';snapshot();
+const gone=LIB.filter(m=>(m.exam||'')===ex&&m.topic===tp&&(m.sub||'')===sb);
+gone.forEach(m=>{purgeLater(m);queueDel(m.id)});
+LIB=LIB.filter(m=>!((m.exam||'')===ex&&m.topic===tp&&(m.sub||'')===sb));
+if(sb)hideTheory(ex+'|'+tp+'|'+sb);
+if(UI.libSub===sb)UI.libSub=null;
+save();renderAll();toast('Подтема удалена'+(gone.length?' · материалов: '+gone.length:''),true);syncCatalog(true);break}
 case 'page-open':{const s=getS(id);if(s){if(!s.code){s.code=mkCode();save()}publishPage(s,true);UI.modal={type:'page',id};renderOverlays()}break}
 case 'page-publish':{const s=getS(id);if(s){publishPage(s).then(ok=>{if(ok)save()});renderOverlays()}break}
 case 'page-copy':{const s=getS(id);if(!s)break;const link=pageLink(s);
@@ -2465,7 +2608,7 @@ case 'import-yes':if(pendingImport){snapshot();DB=pendingImport;migrateAll();LIB
 case 'restore':UI.confirm={msg:'Восстановить копию от '+ruDate(String(ds.key).slice(LSB.length))+'?',a:'restore-yes',ds:{key:ds.key}};renderOverlays();break;
 case 'restore-yes':try{DB=JSON.parse(localStorage.getItem(ds.key)).data;migrateAll();LIB=DB.library.slice();LIB.forEach(queueOp);syncOrder();save();renderAll();syncCatalog(true)}catch(e){toast('Копия повреждена')}break;
 case 'wipe':UI.confirm={msg:'Очистить учеников и занятия здесь и в облачном журнале?',a:'wipe-yes',ds:{}};renderOverlays();break;
-case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:LIB,customTopics:DB.customTopics||{}};save();renderAll();toast('Данные очищены',true);break;
+case 'wipe-yes':snapshot();DB={order:[],students:[],payments:[],library:LIB,customTopics:DB.customTopics||{},hiddenTheory:DB.hiddenTheory||[]};save();renderAll();toast('Данные очищены',true);break;
 case 'toast-undo':clearTimeout(toastTimer);undo();break;
 case 'toast-close':clearTimeout(toastTimer);UI.toast=null;renderOverlays();break;
 case 'confirm-yes':{const c=UI.confirm;UI.confirm=null;doAction(c.a,c.ds);break}
@@ -2657,7 +2800,7 @@ pendingImport=d;UI.confirm={msg:'Заменить данные файлом?',a:
 r.readAsText(f);inp.value='';
 }
 if(!ST_CODE){
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCatalog(true);syncJournal().then(ch=>{if(ch)softRender()});checkCloudOnce();startRT()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){swipeState=null;syncCatalog(true);syncJournal().then(ch=>{if(ch)softRender()});checkCloudOnce();startRT()}});
 window.addEventListener('focus',()=>{syncCatalog(true);syncJournal().then(ch=>{if(ch)softRender()});checkCloudOnce()});
 window.addEventListener('online',()=>{syncCatalog(true);syncJournal().then(ch=>{if(ch)softRender()});startRT()});
 setInterval(()=>{if(!document.hidden)syncCatalog(false)},6000);
