@@ -312,6 +312,49 @@ text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .18s}
 .swipe.armed .swcurtain{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
 .swipe.armed .swlabel{transform:scale(1.04)}
 .swipe.swiping .swbody,.swipe.swiping .swwash,.swipe.swiping .swcurtain{transition:none}
+.fc{position:relative;overflow:hidden;margin:12px 0;padding:16px;border-radius:calc(var(--radius) + 4px);
+border:1px solid var(--line2);box-shadow:var(--shadow);animation:rise .45s both;
+background:radial-gradient(130% 150% at 100% 0%,var(--fc-a),transparent 62%),linear-gradient(160deg,var(--surface2),var(--surface))}
+.fc::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;
+background:linear-gradient(90deg,transparent,var(--fc-line),transparent);opacity:.95}
+.fc.ok{--fc-a:rgba(34,229,132,.20);--fc-line:var(--good)}
+.fc.bad{--fc-a:rgba(255,84,112,.20);--fc-line:var(--bad)}
+.fc.warn{--fc-a:rgba(255,176,32,.18);--fc-line:var(--warn)}
+.fc-top{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.fc-top .ic{color:var(--fc-line)}
+.fc-title{font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+.fc-h1{font-size:23px;font-weight:800;line-height:1.14;letter-spacing:-.025em;color:var(--fc-line)}
+.fc-h2{font-size:13.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.fc-h2 b{color:var(--text);font-weight:800}
+.fc-track{position:relative;height:14px;border-radius:8px;background:var(--track);border:1px solid var(--line);overflow:hidden;margin:15px 0 9px}
+.fc-track i{position:absolute;top:0;bottom:0;display:block}
+.fc-work{left:0;border-radius:7px 3px 3px 7px;background:linear-gradient(90deg,var(--accent),var(--teal));
+box-shadow:0 0 16px rgba(45,212,191,.45);transform-origin:left center;animation:fcGrow .6s cubic-bezier(.2,.8,.2,1) both}
+.fc-buf{background:repeating-linear-gradient(115deg,rgba(34,229,132,.6) 0 6px,rgba(34,229,132,.16) 6px 12px);animation:fade .5s .18s both}
+.fc-over{background:repeating-linear-gradient(115deg,rgba(255,84,112,.65) 0 6px,rgba(255,84,112,.18) 6px 12px);animation:fade .5s .18s both}
+.fc-dead{width:2px;background:var(--text);box-shadow:0 0 0 1px rgba(0,0,0,.28);z-index:4}
+@keyframes fcGrow{from{transform:scaleX(.04);opacity:.35}to{transform:scaleX(1);opacity:1}}
+.fc-legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.fc-legend span{display:inline-flex;align-items:center;gap:6px}
+.fc-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.lg-work{background:linear-gradient(90deg,var(--accent),var(--teal))}
+.lg-buf{background:repeating-linear-gradient(115deg,rgba(34,229,132,.95) 0 3px,rgba(34,229,132,.35) 3px 6px)}
+.lg-over{background:repeating-linear-gradient(115deg,rgba(255,84,112,.95) 0 3px,rgba(255,84,112,.35) 3px 6px)}
+.lg-dead{background:var(--text)}
+.fc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.fc-cell{padding:10px 10px 9px;border-radius:13px;background:var(--surface2);border:1px solid var(--line);min-width:0}
+.fc-cell span{display:block;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-cell b{display:block;font-size:21px;font-weight:800;line-height:1.2;margin:2px 0 1px;color:var(--text)}
+.fc-cell em{font-style:normal;font-size:10.5px;color:var(--muted)}
+.fc-cell.ok{border-color:rgba(34,229,132,.45)} .fc-cell.ok b{color:var(--good)}
+.fc-cell.bad{border-color:rgba(255,84,112,.45)} .fc-cell.bad b{color:var(--bad)}
+.fc-pace{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.fc-pace .row{justify-content:space-between}
+.pb{position:relative;height:9px;border-radius:6px;background:var(--track);border:1px solid var(--line);overflow:hidden;margin:9px 0 6px}
+.pb i{position:absolute;top:0;bottom:0;z-index:1;border-radius:5px;animation:fade .5s .1s both}
+.pb-mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2);z-index:2}
+.fc-tiny{font-size:11px;color:var(--muted);justify-content:space-between}
 body[data-density=compact] .card{padding:9px 11px;margin:7px 0}
 body[data-density=compact] .scard .name{font-size:14.5px}
 body[data-density=compact] .avatar{width:38px;height:38px;border-radius:11px;font-size:13px}
@@ -322,6 +365,8 @@ body[data-density=compact] .swipe .swbody.subrow{padding-left:24px}
 body[data-density=compact] .subrow{padding-left:24px}
 body[data-density=compact] .stat{padding:9px 11px}
 body[data-density=compact] .stat .num{font-size:22px}
+body[data-density=compact] .fc{padding:12px}
+body[data-density=compact] .fc-cell{padding:8px}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes slidein{from{transform:translateX(100%)}to{transform:none}}
@@ -330,6 +375,7 @@ body[data-density=compact] .stat .num{font-size:22px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:680px){.stats{grid-template-columns:repeat(4,1fr)}.stat.wide{grid-column:auto}}
 @media (max-width:430px){.topbar .sub{display:none}.navpill .txt{display:none}.navpill{padding:8px 9px}}
+@media (max-width:360px){.fc-h1{font-size:20px}.fc-cell b{font-size:18px}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
@@ -385,7 +431,7 @@ if((e.ctrlKey||e.metaKey)&&['+','-','=','0','Digit0','Minus','Equal','NumpadAdd'
 });
 })();
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase',LSOPS='tutor.ops.v1';
-const BUILD='36.12-no-hint';
+const BUILD='38.12-forecast-fix';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -1315,7 +1361,7 @@ LIB=DB.library.slice();
 LIB.forEach(m=>{if(m._dirty&&tombs.indexOf(m.id)<0)queueOp(m)});
 let VIEWS=(()=>{try{const v=JSON.parse(localStorage.getItem(LSV));return Array.isArray(v)?v:[]}catch(e){return[]}})();
 const UI={view:'home',sid:null,drawer:null,modal:null,confirm:null,toast:null,filter:'all',stf:'active',sort:'name',q:'',bulk:false,sel:new Set(),exp:new Set(),libExam:'ОГЭ',libTopic:null,libSub:null};
-const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null,swipeState=null;
+const UNDO=[];let pendingImport=null,dragState=null,suppressClick=false,toastTimer=null,swipeState=null,viewKey='';
 function syncOrder(){DB.order=(DB.order||[]).filter(id=>DB.students.some(s=>s.id===id));DB.students.forEach(s=>{if(DB.order.indexOf(s.id)<0)DB.order.push(s.id)})}
 syncOrder();
 function save(){
@@ -1342,6 +1388,13 @@ function toast(msg,undoable){UI.toast={msg,undoable:!!undoable};clearTimeout(toa
 const getS=id=>DB.students.find(s=>s.id===id);
 const namesOf=p=>(p.students||[]).map(id=>{const s=getS(id);return s?s.fio:'?'}).join(' + ');
 save();
+function toTop(){
+const de=document.documentElement,prev=de.style.scrollBehavior;
+de.style.scrollBehavior='auto';
+try{window.scrollTo(0,0)}catch(e){}
+de.scrollTop=0;if(document.body)document.body.scrollTop=0;
+requestAnimationFrame(()=>{de.style.scrollBehavior=prev});
+}
 function applyUI(){
 const dark=S.theme==='dark',r=document.documentElement.style;
 document.documentElement.dataset.theme=S.theme;
@@ -1386,6 +1439,8 @@ function cssVar(n){return getComputedStyle(document.documentElement).getProperty
 function renderAll(){
 if(ST_CODE)return;
 swipeState=null;
+const key=UI.view+'|'+(UI.sid||'')+'|'+(UI.libExam||'')+'|'+(UI.libTopic||'')+'|'+(UI.libSub||'');
+const moved=key!==viewKey;viewKey=key;
 $('#navHome').innerHTML=icon('users',15)+'<span class="txt">Ученики</span>';
 $('#navLib').innerHTML=icon('book',15)+'<span class="txt">Теория</span>';
 $('#navUI').innerHTML=icon('sliders',15)+'<span class="txt">Вид</span>';
@@ -1410,6 +1465,7 @@ if(UI.view==='home'){renderList();animateNums()}
 if(UI.view==='library'||UI.view==='data')paintSync();
 renderOverlays();
 applyUI();
+if(moved)toTop();
 }
 function animateNums(){
 if(!S.motion)return;
@@ -1874,8 +1930,53 @@ const leftPct=a.needed.total?Math.min(100,Math.round(100*a.needed.left/a.needed.
 const weeksLeft=weeksBetween(today(),a.target);
 const reqW=weeksLeft>0?a.needed.left/weeksLeft:a.needed.left;
 const finW=a.lpw>0?a.needed.left/a.lpw:Infinity;
-const finDate=isFinite(finW)?off(Math.ceil(finW*7)):'';
-const finOk=isFinite(finW)&&finDate<=a.target;
+const finDays=isFinite(finW)?Math.ceil(finW*7):null;
+const finDate=finDays!=null?off(finDays):'';
+const dTarget=Math.max(0,Math.round((new Date(a.target)-new Date(today()))/86400000));
+const finOk=finDays!=null&&finDays<=dTarget;
+const need=Math.round(a.needed.left),cap=Math.round(a.capLeft),delta=cap-need;
+const span=Math.max(dTarget,finDays||0,1);
+const finPct=finDays==null?0:Math.min(100,Math.round(100*finDays/span));
+const deadPct=Math.min(100,Math.round(100*dTarget/span));
+const bufW=finDays==null?null:Math.round((dTarget-finDays)/7);
+const workW=finDays==null?null:Math.max(1,Math.round(finDays/7));
+const state=finDays==null?'warn':(finOk?'ok':'bad');
+const h1=finDays==null?'Прогноз недоступен':(finOk?'Успеваете к сроку':'К сроку не успеть');
+const h2=finDays==null?'Задайте расписание — посчитаем дату финиша и запас времени.'
+:(finOk?('Программа закроется <b>'+ruDate(finDate)+'</b> — запас <b>'+Math.max(0,bufW)+' нед.</b> до '+targetLabel(s).toLowerCase()+'.')
+:('Финиш <b>'+ruDate(finDate)+'</b> — позже срока на <b>'+Math.abs(bufW)+' нед.</b> Не хватает ≈ <b>'+Math.abs(delta)+'</b> занятий.'));
+const paceR=Math.round(a.pace);
+const pScale=Math.max(4,Math.abs(paceR),Math.round(a.plannedSoFar*0.35));
+const pPct=Math.min(50,Math.round(Math.abs(paceR)/pScale*50));
+const paceTxt=(paceR>0?'+':paceR<0?'−':'')+Math.abs(paceR)+' ч';
+const fc='<div class="fc '+state+'">'
++'<div class="fc-top">'+icon(finOk?'flag':'target',16)+'<span class="fc-title">Прогноз по программе</span></div>'
++'<div class="fc-h1">'+h1+'</div>'
++'<div class="fc-h2">'+h2+'</div>'
++(finDays!=null
+?'<div class="fc-track">'
++'<i class="fc-work" style="width:'+finPct+'%"></i>'
++(finOk&&deadPct>finPct?'<i class="fc-buf" style="left:'+finPct+'%;width:'+(deadPct-finPct)+'%"></i>':'')
++(!finOk&&deadPct<100?'<i class="fc-over" style="left:'+deadPct+'%;width:'+(100-deadPct)+'%"></i>':'')
++(deadPct<100?'<i class="fc-dead" style="left:'+deadPct+'%"></i>':'')
++'</div>'
++'<div class="fc-legend">'
++'<span><i class="lg-work"></i>работа · '+workW+' нед.</span>'
++(finOk?'<span><i class="lg-buf"></i>запас · '+Math.max(0,bufW)+' нед.</span>':'<span><i class="lg-over"></i>перебор · '+Math.abs(bufW)+' нед.</span>')
++'<span><i class="lg-dead"></i>'+targetLabel(s).toLowerCase()+' · '+ruDate(a.target)+'</span>'
++'</div>'
+:'<div class="row" style="margin-top:12px"><button class="btn small ghost" style="margin:0" data-action="drawer-edit" data-id="'+s.id+'">'+icon('clock',15)+'Задать расписание</button></div>')
++'<div class="fc-grid">'
++'<div class="fc-cell"><span>нужно</span><b class="num">'+need+'</b><em>занятий</em></div>'
++'<div class="fc-cell"><span>вместится</span><b class="num">'+cap+'</b><em>до срока</em></div>'
++'<div class="fc-cell '+(delta>=0?'ok':'bad')+'"><span>'+(delta>=0?'запас':'дефицит')+'</span><b class="num">'+(delta>0?'+':delta<0?'−':'')+Math.abs(delta)+'</b><em>занятий</em></div>'
++'</div>'
++'<div class="fc-pace">'
++'<div class="row"><span class="muted">Темп к плану</span><b class="'+(paceR>=0?'ok':'warnc')+' num">'+paceTxt+'</b></div>'
++'<div class="pb"><i style="left:'+(paceR>=0?50:50-pPct)+'%;width:'+pPct+'%;background:'+(paceR>=0?'linear-gradient(90deg,var(--teal),var(--good))':'linear-gradient(90deg,var(--bad),var(--warn))')+'"></i><span class="pb-mid"></span></div>'
++'<div class="row fc-tiny"><span>план '+Math.round(a.plannedSoFar)+' ч</span><span>факт '+a.conducted+' ч</span></div>'
++'</div>'
++'</div>';
 const att=l.held+l.missed?Math.round(100*l.held/(l.held+l.missed)):100;
 const reasons={};(s.lessons||[]).forEach(x=>{if((x.status||'held')==='missed'){const r=x.reason||'Без причины';reasons[r]=(reasons[r]||0)+1}});
 const rlist=Object.keys(reasons).sort((x,y)=>reasons[y]-reasons[x]);
@@ -1894,23 +1995,20 @@ let h='<div class="top"><h1 class="row">'+icon('chart',22)+'Успеваемос
 +'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:21px" class="num">'+t.p+'%</span></span>'
 +'<span class="grow"><div class="inforow">'+icon('cal',16)+'<span>Начало: <b>'+(ruDate(s.startDate)||'не задано')+'</b></span></div>'
 +'<div class="inforow">'+icon('target',16)+'<span>'+targetLabel(s)+': <b>'+ruDate(a.target)+'</b>'+(a.daysLeft!=null?' · '+a.daysLeft+' дн.':'')+'</span></div>'
-+'<div class="inforow">'+icon('clock',16)+'<span>Занятий в неделю: <b>'+a.lpw+'</b> · осталось '+Math.round(a.needed.left)+' зан.</span></div>'
++'<div class="inforow">'+icon('clock',16)+'<span>Занятий в неделю: <b>'+a.lpw+'</b> · осталось '+need+' зан.</span></div>'
 +'<div style="margin-top:8px">'+slots+'</div></span></div>'
++fc
 +'<div class="stats">'
 +'<div class="stat t"><div class="hd">'+icon('check',14)+'проведено</div><div class="num">'+l.held+'</div><div class="muted">'+l.hours+' ч занятий</div></div>'
 +'<div class="stat g"><div class="hd">'+icon('users',14)+'посещаемость</div><div class="num">'+att+'%</div><div class="muted">'+l.missed+' отмен</div></div>'
-+'<div class="stat '+(a.pace>=0?'g':'a')+'"><div class="hd">'+icon('trend',14)+'темп к плану</div><div class="num">'+(a.pace>=0?'+':'')+Math.round(a.pace)+' ч</div><div class="muted">план '+Math.round(a.plannedSoFar)+' ч</div></div>'
-+'<div class="stat '+(finOk?'g':'m')+'"><div class="hd">'+icon('flag',14)+'прогноз конца</div><div class="num" style="font-size:19px">'+(finDate?ruDate(finDate):'—')+'</div><div class="muted">'+(finOk?'до '+targetLabel(s).toLowerCase():'после срока')+'</div></div>'
++'<div class="stat '+(paceR>=0?'g':'a')+'"><div class="hd">'+icon('trend',14)+'темп к плану</div><div class="num">'+paceTxt+'</div><div class="muted">план '+Math.round(a.plannedSoFar)+' ч</div></div>'
++'<div class="stat '+(finDays==null?'a':(finOk?'g':'m'))+'"><div class="hd">'+icon('flag',14)+'прогноз конца</div><div class="num" style="font-size:19px">'+(finDate?ruDate(finDate):'—')+'</div><div class="muted">'+(finDays==null?'нет расписания':(finOk?'до '+targetLabel(s).toLowerCase():'после срока'))+'</div></div>'
 +'</div>'
-+'<div class="verdict '+(a.enough?'ok':'bad')+'">'+(a.enough?'Успеваете: вместится '+Math.round(a.capLeft)+' зан., нужно '+Math.round(a.needed.left)
-:'Не хватает ≈ '+Math.round(a.needed.left-a.capLeft)+' занятий')+'</div>'
-+'<div class="verdict '+(a.pace>=0?'ok':'warn')+'">Темп: '+a.conducted+' ч из плановых '+Math.round(a.plannedSoFar)+' ч</div>'
-+'<div class="verdict '+(finOk?'ok':'bad')+'">'+(finDate?('При текущем темпе программа закончится '+ruDate(finDate)+(finOk?' — запас '+Math.max(0,Math.round((new Date(a.target)-new Date(finDate))/86400000/7))+' нед.':' — не успеть к сроку')):'Расписание не задано — прогноз недоступен')+'</div>'
 +'<div class="card"><b>Расчёт нагрузки</b>'
 +'<div class="chartrow"><span class="lbl">Нужно по темам</span><span class="tr"><div style="width:100%;background:linear-gradient(90deg,var(--ex-prof),var(--accent2))"></div></span><span class="val">'+Math.round(a.needed.total)+'</span></div>'
 +'<div class="chartrow"><span class="lbl">Вместится</span><span class="tr"><div style="width:'+capPct+'%;background:linear-gradient(90deg,var(--info),var(--accent2))"></div></span><span class="val">'+Math.round(a.capTotal)+'</span></div>'
 +'<div class="chartrow"><span class="lbl">Проведено</span><span class="tr"><div style="width:'+condPct+'%;background:linear-gradient(90deg,var(--teal),var(--good))"></div></span><span class="val">'+a.conducted+'</span></div>'
-+'<div class="chartrow"><span class="lbl">Осталось</span><span class="tr"><div style="width:'+leftPct+'%;background:linear-gradient(90deg,var(--warn),var(--ex-prof))"></div></span><span class="val">'+Math.round(a.needed.left)+'</span></div>'
++'<div class="chartrow"><span class="lbl">Осталось</span><span class="tr"><div style="width:'+leftPct+'%;background:linear-gradient(90deg,var(--warn),var(--ex-prof))"></div></span><span class="val">'+need+'</span></div>'
 +'<div class="muted" style="margin-top:8px">Норма на тему: '+defLessons(s)+'. 1:30 = 1,5 занятия. Чтобы успеть к сроку нужно ≥ '+(Math.round(reqW*10)/10)+' зан/нед (сейчас '+a.lpw+').</div></div>'
 +'<div class="card"><div class="row" style="margin-bottom:2px">'+icon('trend',16)+'<b>Динамика · 8 недель</b></div>'
 +'<div class="bars">'+wk.map(w=>'<div class="bar" style="cursor:default"><span>'+w.h+'ч</span><i style="height:'+Math.max(6,Math.round(100*w.h/maxWk))+'%;background:linear-gradient(180deg,var(--teal),var(--good))"></i><b>'+w.label+'</b></div>').join('')+'</div>'
