@@ -390,7 +390,7 @@ document.addEventListener('wheel',function(e){if((e.ctrlKey||e.metaKey)&&e.cance
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0','Digit0','Minus','Equal','NumpadAdd','NumpadSubtract'].indexOf(e.key)>=0)e.preventDefault()});
 })();
 const LS='tutor.db.v9',LSV='tutor.views.v1',LSB='tutor.bak.',LSI='tutor.install.dismissed',LSU='tutor.ui.v1',LSOK='tutor.cloudok',LST='tutor.tombs.v1',LSURL='tutor.appurl',LSAPI='tutor.apibase',LSOPS='tutor.ops.v1',LSFIN='tutor.fin.v1';
-const BUILD='46.12-adapt';
+const BUILD='47.12-sttheory';
 const SUPA_URL='https://yigidqcksaakhbllbolh.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZ2lkcWNrc2Fha2hibGxib2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTEyOTAsImV4cCI6MjExMjI2NzI5MH0.sUj70b_ol2Z8FTu-OF7W4JaBcl4069Tthw3OGQ5eNgA';
 const SUPA_BUCKET='theory';
@@ -559,6 +559,7 @@ const ST_CODE=(new URLSearchParams(location.search).get('st')||'').trim().toUppe
 let LIB=[],ops=(()=>{try{const o=JSON.parse(localStorage.getItem(LSOPS));return Array.isArray(o)?o:[]}catch(e){return[]}})(),tombs=[],catErr='',pgErr='',jErr='',lastSync=0,lastJSync=0,syncing=false,jsyncing=false,jDirty=false,diagLog='',uploadXHR=null,rtSock=null,rtHeart=null,cloudChecking=false,reattachId=null,prevSnap=null,moneySigCache='',moneyWd='all',moneyMonths=6,jCloud={students:0,payments:0,ts:0};
 let FIN=(()=>{const d={cost:0,tax:0,mode:'held',sort:'net',dir:-1,preset:'month',from:'',to:''};try{const v=JSON.parse(localStorage.getItem(LSFIN));if(v&&typeof v==='object')return Object.assign(d,v)}catch(e){}return d})();
 let finRaw={cost:null,tax:null},finSigCache='';
+let stView='main',ST_ROW=null,ST_P=null,ST_MATS=[];
 function saveFin(){try{localStorage.setItem(LSFIN,JSON.stringify(FIN))}catch(e){}}
 const purgeTimers={};
 try{const t=JSON.parse(localStorage.getItem(LST));if(Array.isArray(t))tombs=t}catch(e){}
@@ -577,7 +578,7 @@ const rH=x=>Object.assign({apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Con
 async function rErr(r){let m='';try{const j=await r.json();m=j.message||j.hint||j.error||''}catch(e){}return 'HTTP '+r.status+(m?' · '+String(m).slice(0,160):'')}
 async function catList(){const r=await netPath('/rest/v1/'+TBL+'?select=*&order=added.asc,title.asc',{headers:rH()});if(!r.ok)throw new Error(await rErr(r));return await r.json()}
 async function catUp(rows){const r=await netPath('/rest/v1/'+TBL,{method:'POST',headers:rH({Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});if(!r.ok)throw new Error(await rErr(r))}
-async function catDel(id){const r=await netPath('/rest/v1/'+TBL+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:rH({Prefer:'return:minimal'})});if(!r.ok&&r.status!==404)throw new Error(await rErr(r))}
+async function catDel(id){const r=await netPath('/rest/v1/'+TBL+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:rH({Prefer:'return=minimal'})});if(!r.ok&&r.status!==404)throw new Error(await rErr(r))}
 async function pageUp(rows){const r=await netPath('/rest/v1/'+PTBL,{method:'POST',headers:rH({Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});if(!r.ok)throw new Error(await rErr(r))}
 async function pageGet(code){const r=await netPath('/rest/v1/'+PTBL+'?code=eq.'+encodeURIComponent(code)+'&select=*',{headers:rH()});if(!r.ok)throw new Error(await rErr(r));return await r.json()}
 const rowOf=m=>({id:m.id,exam:m.exam||'',topic:m.topic||'',sub:m.sub||'',title:m.title||'',kind:m.kind||'file',storage:m.storage||'cloud',url:m.url||null,path:m.path||null,size:m.size||0,ext:m.ext||null,mime:m.mime||null,added:m.added||today(),grants:Array.isArray(m.grants)?m.grants:[],updated_at:new Date().toISOString()});
@@ -1496,6 +1497,7 @@ const tb=$('#themeBtn');if(tb)tb.style.display='none';
 $('#appTitle').textContent='Моя страница';
 $('#appSub').textContent='ученик · прогресс · материалы';
 document.title='Моя страница · Репетитор';
+stView='main';
 const a=$('#app');
 a.innerHTML='<div class="card empty"><div class="big">'+icon('clock',44)+'</div><b>Открываю страницу…</b></div>';
 try{
@@ -1504,18 +1506,13 @@ if(!rows.length){a.innerHTML='<div class="card empty"><div class="big">'+icon('b
 const row=rows[0],p=row.payload||{};
 let mats=[];
 try{const all=await catList();mats=all.filter(m=>(m.grants||[]).indexOf(row.name)>=0&&(m.exam||'')===(p.exam||'')).map(m=>{const o=norm(m);migrateLibItem(o);return o})}catch(e){}
+ST_ROW=row;ST_P=p;ST_MATS=mats;
 renderStudent(row,p,mats);
 }catch(e){a.innerHTML='<div class="card empty"><div class="big">'+icon('shield',44)+'</div><b>Не удалось загрузить</b><div class="muted" style="margin:8px 0">'+esc(pageHint(e))+'</div><button class="btn small" data-action="st-refresh">'+icon('sync',15)+'Повторить</button></div>'}
 }
-function renderStudent(row,p,mats){
-const t=p.progress||{d:0,t:0,p:0},ex=p.exam||'',k=EXKEY[ex]||'none';
-const next=p.next||[],hw=p.homework||[],tops=p.topics||[],sch=p.schedule||[];
-let h='<div class="top"><h1 class="row">'+icon('mob',22)+'Привет, '+esc(row.name)+'!</h1><button class="btn small ghost" data-action="st-refresh">'+icon('sync',15)+'Обновить</button></div><div class="card row ex-'+k+'"><span class="avatar big">'+esc(initials(row.name))+'</span><span class="grow"><span class="row" style="flex-wrap:wrap;gap:6px"><span class="badge"><i></i>'+esc(ex||'без экзамена')+'</span><span class="badge grade"><i></i>'+esc(p.grade||'')+' класс</span></span>'+(p.message?'<div class="muted" style="margin-top:6px">'+esc(p.message)+'</div>':'')+'</span><span style="position:relative;width:84px;height:84px;flex:none">'+ring(t.p,84)+'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px" class="num">'+t.p+'%</span></span></div><div class="stats"><div class="stat g"><div class="hd">'+icon('check',14)+'тем пройдено</div><div class="num">'+t.d+' / '+t.t+'</div></div><div class="stat i"><div class="hd">'+icon('cal',14)+'ближайших занятий</div><div class="num">'+next.length+'</div></div><div class="stat m"><div class="hd">'+icon('book',14)+'материалов открыто</div><div class="num">'+mats.length+'</div></div><div class="stat t"><div class="hd">'+icon('target',14)+esc(p.targetLabel||'цель')+'</div><div class="num" style="font-size:17px">'+ruDate(p.target||'')+'</div></div></div><div class="card"><div class="row">'+icon('trend',16)+'<b>Прогресс по программе</b></div><div class="pbar" style="margin-top:8px"><div style="width:'+t.p+'%"></div></div></div>';
-if(next.length)h+='<h2>Ближайшие занятия</h2><div class="card listcard">'+next.map(n=>'<div class="item"><span class="main"><span class="row" style="flex-wrap:wrap;gap:6px"><b>'+ruDate(n.date)+'</b><span class="badge sch"><i></i>'+wdOf(n.date)+'</span>'+(n.time?'<span class="muted">'+esc(n.time)+'</span>':'')+'</span>'+(n.topic?'<div class="muted">'+esc(n.topic)+'</div>':'')+'</span><span class="st plan">'+icon('clock',12)+'план</span></div>').join('')+'</div>';
-if(hw.length)h+='<h2>Домашние задания</h2><div class="card listcard">'+hw.map(x=>'<div class="item"><span class="main"><div class="muted">'+ruDate(x.date)+' · '+wdOf(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.hw)+'</b></span></div>').join('')+'</div>';
-if(sch.length)h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+sch.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
-h+='<h2>'+(ex?'Теория по моему экзамену':'Моя теория')+'</h2>';
-if(mats.length){
+function stTheoryBlock(mats,ex){
+let h='<h2>'+(ex?'Теория по моему экзамену':'Моя теория')+'</h2>';
+if(!mats.length)return h+'<div class="card listcard"><div class="item muted">Материалов пока нет.</div></div>';
 const tps=[];mats.forEach(m=>{if(tps.indexOf(m.topic)<0)tps.push(m.topic)});
 topicOrderSort(tps,ex).forEach(tp=>{
 const ti=mats.filter(m=>m.topic===tp),subs=[];
@@ -1526,13 +1523,28 @@ const si=ti.filter(m=>(m.sub||'')===sb).slice().sort((a,b)=>String(a.title).loca
 return (multi?'<div class="item subrow" style="cursor:default"><span class="main"><b style="font-size:13px;color:var(--info)">'+(sb?esc(sb):'Без подтемы')+'</b></span></div>':'')+si.map(m=>'<div class="item'+(multi?' subrow':'')+'"><span class="main" data-action="st-open" data-url="'+esc(pubUrl(m))+'"><b>'+esc(m.title)+'</b><div class="muted">'+(m.kind==='file'?mb(m.size||0):'ссылка')+'</div></span><button class="iconbtn" data-action="st-open" data-url="'+esc(pubUrl(m))+'">'+icon('right',15)+'</button></div>').join('');
 }).join('')+'</div>';
 });
-}else h+='<div class="card listcard"><div class="item muted">Материалов пока нет.</div></div>';
+return h;
+}
+function renderStudent(row,p,mats){
+const t=p.progress||{d:0,t:0,p:0},ex=p.exam||'',k=EXKEY[ex]||'none';
+const next=p.next||[],hw=p.homework||[],tops=p.topics||[],sch=p.schedule||[];
+const foot='<div class="muted" style="margin:14px 2px 0;text-align:center">Обновлено '+hhmm(Date.now())+' · сборка '+BUILD+'</div>';
+const headBtns='<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(stView==='theory'?'<button class="btn small ghost" style="margin:0" data-action="st-main">'+icon('left',15)+'Назад</button>':'<button class="btn small" style="margin:0" data-action="st-theory">'+icon('book',15)+'Теория'+(mats.length?' · '+mats.length:'')+'</button>')+'<button class="btn small ghost" style="margin:0" data-action="st-refresh">'+icon('sync',15)+'Обновить</button></span>';
+let h='<div class="top"><h1 class="row">'+icon('mob',22)+'Привет, '+esc(row.name)+'!</h1>'+headBtns+'</div>';
+if(stView==='theory'){
+h+=stTheoryBlock(mats,ex)+foot;
+$('#app').innerHTML=h;applyUI();return;
+}
+h+='<div class="card row ex-'+k+'"><span class="avatar big">'+esc(initials(row.name))+'</span><span class="grow"><span class="row" style="flex-wrap:wrap;gap:6px"><span class="badge"><i></i>'+esc(ex||'без экзамена')+'</span><span class="badge grade"><i></i>'+esc(p.grade||'')+' класс</span></span>'+(p.message?'<div class="muted" style="margin-top:6px">'+esc(p.message)+'</div>':'')+'</span><span style="position:relative;width:84px;height:84px;flex:none">'+ring(t.p,84)+'<span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px" class="num">'+t.p+'%</span></span></div><div class="stats"><div class="stat g"><div class="hd">'+icon('check',14)+'тем пройдено</div><div class="num">'+t.d+' / '+t.t+'</div></div><div class="stat i"><div class="hd">'+icon('cal',14)+'ближайших занятий</div><div class="num">'+next.length+'</div></div><div class="stat m"><div class="hd">'+icon('book',14)+'материалов открыто</div><div class="num">'+mats.length+'</div></div><div class="stat t"><div class="hd">'+icon('target',14)+esc(p.targetLabel||'цель')+'</div><div class="num" style="font-size:17px">'+ruDate(p.target||'')+'</div></div></div><div class="card"><div class="row">'+icon('trend',16)+'<b>Прогресс по программе</b></div><div class="pbar" style="margin-top:8px"><div style="width:'+t.p+'%"></div></div></div>';
+if(next.length)h+='<h2>Ближайшие занятия</h2><div class="card listcard">'+next.map(n=>'<div class="item"><span class="main"><span class="row" style="flex-wrap:wrap;gap:6px"><b>'+ruDate(n.date)+'</b><span class="badge sch"><i></i>'+wdOf(n.date)+'</span>'+(n.time?'<span class="muted">'+esc(n.time)+'</span>':'')+'</span>'+(n.topic?'<div class="muted">'+esc(n.topic)+'</div>':'')+'</span><span class="st plan">'+icon('clock',12)+'план</span></div>').join('')+'</div>';
+if(hw.length)h+='<h2>Домашние задания</h2><div class="card listcard">'+hw.map(x=>'<div class="item"><span class="main"><div class="muted">'+ruDate(x.date)+' · '+wdOf(x.date)+(x.topic?' · '+esc(x.topic):'')+'</div><b>'+esc(x.hw)+'</b></span></div>').join('')+'</div>';
+if(sch.length)h+='<h2>Моё расписание</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">'+sch.map(sl=>'<span class="badge sch"><i></i>'+esc(sl.d)+' '+esc(sl.f)+'–'+esc(sl.t)+'</span>').join('')+'</div></div>';
 h+='<h2>Мои темы · '+t.d+' из '+t.t+'</h2><div class="card listcard">'+(tops.length?tops.map(x=>{
 let r='<div class="item"><span class="check '+(x.done?'done':'todo')+'">'+icon(x.done?'checkcircle':'circle',22)+'</span><span class="main"><b style="font-weight:'+(x.done?800:600)+'">'+esc(x.n||'—')+'</b>'+(x.subs&&x.subs.length?'<div class="muted">подтем: '+x.subs.filter(y=>y.done).length+'/'+x.subs.length+'</div>':'')+'</span><span class="st '+(x.done?'held':'plan')+'">'+(x.done?'пройдено':'в плане')+'</span></div>';
 if(x.subs&&x.subs.length)r+=x.subs.map(y=>'<div class="item subrow"><span class="check '+(y.done?'done':'todo')+'">'+icon(y.done?'checkcircle':'circle',19)+'</span><span class="main">'+esc(y.n||'—')+'</span></div>').join('');
 return r;
 }).join(''):'<div class="item muted">Тем пока нет</div>')+'</div>';
-h+='<div class="muted" style="margin:14px 2px 0;text-align:center">Обновлено '+hhmm(Date.now())+' · сборка '+BUILD+'</div>';
+h+=foot;
 $('#app').innerHTML=h;
 applyUI();
 }
@@ -1593,7 +1605,13 @@ document.addEventListener('pointercancel',e=>{if(swipeState&&e.pointerId===swipe
 function doAction(a,ds){
 ds=ds||{};
 const id=ds.id,i=ds.i!=null&&ds.i!==''?+ds.i:null,j=ds.j!=null&&ds.j!==''?+ds.j:null,pid=ds.pid||null,lid=ds.lid||null;
-if(ST_CODE){if(a==='st-refresh')studentBoot();else if(a==='st-open')window.open(ds.url,'_blank');return}
+if(ST_CODE){
+if(a==='st-refresh')studentBoot();
+else if(a==='st-open')window.open(ds.url,'_blank');
+else if(a==='st-theory'){stView='theory';if(ST_ROW)renderStudent(ST_ROW,ST_P,ST_MATS);window.scrollTo(0,0)}
+else if(a==='st-main'){stView='main';if(ST_ROW)renderStudent(ST_ROW,ST_P,ST_MATS);window.scrollTo(0,0)}
+return;
+}
 switch(a){
 case 'nav-home':UI.view='home';UI.drawer=null;renderAll();break;
 case 'nav-lib':UI.view='library';UI.drawer=null;renderAll();syncCatalog(true);syncJournal();break;
